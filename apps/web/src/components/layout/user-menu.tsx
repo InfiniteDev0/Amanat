@@ -22,7 +22,7 @@ const MENU_BUTTON_CLASS =
   'bg-muted hover:bg-accent focus:bg-accent flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium [&_svg]:size-4';
 
 /** Your photo (no-referrer: Google photos refuse some hotlinked requests), or your first letter. */
-function Photo({ name, src, className }: { name: string; src: string | null; className?: string }) {
+export function Photo({ name, src, className }: { name: string; src: string | null; className?: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <span className={cn('bg-foreground/10 relative flex shrink-0 items-center justify-center overflow-hidden rounded-md text-sm font-semibold', className)}>

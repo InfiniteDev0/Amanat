@@ -135,10 +135,10 @@ export function AmanatCard({ row, shop, day, onOpen, onHighlight }: { row: Amana
           onOpen();
         }
       }}
-      className="group/note bg-card ring-foreground/25 flex h-64 cursor-pointer flex-col overflow-hidden rounded-lg text-start transition-shadow hover:ring-1"
+      className="group/note bg-card ring-foreground/25 flex h-64 cursor-pointer flex-col max-md:h-auto overflow-hidden rounded-lg text-start transition-shadow hover:ring-1"
     >
       {/* The cover: the amount, large, and where it sits; a highlighted one on green paper. */}
-      <div className={cn('relative min-h-0 flex-1 overflow-hidden p-4', amanat.highlighted ? 'bg-emerald-900/60 dark:bg-emerald-950' : 'bg-foreground/[0.05]')}>
+      <div className={cn('relative min-h-0 flex-1 overflow-hidden p-4 max-md:flex-none', amanat.highlighted ? 'bg-emerald-900/60 dark:bg-emerald-950' : 'bg-foreground/[0.05]')}>
         <span
           className={cn(
             'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold',

@@ -4,6 +4,8 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { XIcon } from 'lucide-react';
 import type * as React from 'react';
 
+import { PHONE_SHEET } from '@/components/phone-sheet';
+import { SheetHandle } from '@/components/sheet-handle';
 import { cn } from '@/lib/utils';
 
 // A centred dialog on Base UI: a dimmed, blurred page behind a flat rounded
@@ -45,10 +47,14 @@ function DialogContent({
           'bg-popover dark:bg-card text-popover-foreground border-border fixed top-1/2 left-1/2 z-50 flex max-h-[min(720px,92svh)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border p-6 outline-none',
           'dark:[--field-background:oklch(0.26_0_0)] dark:[--field-focus:oklch(0.3_0_0)]',
           'transition-[opacity,scale] duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+          // Phones: a sheet from the bottom.
+          PHONE_SHEET,
+          'max-md:pt-3',
           className,
         )}
         {...props}
       >
+        <SheetHandle />
         {children}
         {close ? (
           <DialogPrimitive.Close

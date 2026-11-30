@@ -21,6 +21,9 @@ if (appEnv === 'production' && !supabaseSet) {
 const PRIVATE_PAGES = ['/:locale/w/:path*', '/:locale/all-shops', '/:locale/complete-profile', '/:locale/reset-password'];
 
 const nextConfig: NextConfig = {
+  // Next's floating "N" badge (dev only) sat on the phone header's bell and the
+  // tab bar. Errors still show their overlay without it.
+  devIndicators: false,
   // Workspace packages ship TypeScript source; Next compiles them with the app.
   transpilePackages: ['@sarrif/core'],
   turbopack: {

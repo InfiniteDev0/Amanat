@@ -2,11 +2,13 @@
 
 import { accountKind, type CurrencyCode, exchangeRowProfit, exchangeShillings, type ExchangeSide, fromMinor, midRate, parseAmount, toMinor } from '@sarrif/core';
 import { gooeyToast } from 'goey-toast';
+import { List, ListInput, ListItem, Segmented, SegmentedButton } from 'konsta/react';
 import { ArrowLeftRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 
 import { AdminButton, Modal } from '@/components/barista-modal';
+import { IOS_GROUP, IOS_SEGMENTED, IosSheet } from '@/components/mobile/ios-sheet';
 import { MoneyInput } from '@/components/money-input';
 import { useAccounts } from '@/features/accounts/queries';
 import { Field, inputClass, PickSelect } from '@/features/calculator/fields';
@@ -15,6 +17,7 @@ import { useShortMoney } from '@/features/profit/money-text';
 import { useMyWorkspaces } from '@/features/workspaces/queries';
 import { CAN_SAVE_EXCHANGE } from '@/lib/api';
 import { formErrorKey, useMessage } from '@/lib/api/errors';
+import { usePhone } from '@/lib/use-phone';
 import { cn } from '@/lib/utils';
 
 import { useDaySummary } from './queries';
@@ -41,6 +44,8 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
   const money = useShortMoney();
   const message = useMessage();
   const shops = useMyWorkspaces().data ?? [];
+  // On a phone: iOS's own sheet and grouped list (Konsta UI), below.
+  const phone = usePhone();
   const [shopId, setShopId] = useState(startShop);
   const summary = useDaySummary(shopId).data;
   const accounts = (useAccounts(shopId).data ?? []).filter((a) => !a.archived);
@@ -98,6 +103,81 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
       (error) => gooeyToast.error(t('couldNotSave'), { description: message(formErrorKey(error)) }),
     );
   };
+
+  const profitClass = cn('font-semibold tabular-nums', profit && profit.amount > 0 && 'text-emerald-600 dark:text-emerald-400', profit && profit.amount < 0 && 'text-red-600 dark:text-red-400');
+
+  // A phone: the same form as iOS draws it. Cancel · Exchange · Save at the top;
+  // which way round as a segmented control; then one grouped list (the shop,
+  // what the customer hands over, the rate, what they get) and the profit
+  // in a group of its own, today's rate under it.
+  if (phone) {
+    return (
+      <IosSheet open={open} onClose={onClose} title={t('title')} cancelLabel={t('cancel')} saveLabel={create.isPending ? t('saving') : t('saveShort')} onSave={() => submit()} saving={create.isPending || !CAN_SAVE_EXCHANGE}>
+        <div dir="ltr" className="px-4 pt-3">
+          <Segmented strong rounded colors={IOS_SEGMENTED}>
+            {(['bought', 'sold'] as const).map((way) => (
+              <SegmentedButton
+                key={way}
+                active={side === way}
+                onClick={() => {
+                  if (side === way) return;
+                  setSide(way);
+                  setFromText('');
+                }}
+              >
+                {way === 'bought' ? `${sign('USD')} → ${sign('KES')}` : `${sign('KES')} → ${sign('USD')}`}
+              </SegmentedButton>
+            ))}
+          </Segmented>
+        </div>
+        <List strong inset colors={IOS_GROUP} className="ios:my-5">
+          {shops.length > 1 ? (
+            <ListInput
+              label={t('shop')}
+              type="select"
+              dropdown
+              value={shopId}
+              onChange={(event: { target: { value: string } }) => {
+                setShopId(event.target.value);
+                setRateText(null);
+              }}
+            >
+              {shops.map(({ workspace: shop }) => (
+                <option key={shop.id} value={shop.id}>
+                  {shop.isMain ? `${shop.name} · ${t('main')}` : shop.name}
+                </option>
+              ))}
+            </ListInput>
+          ) : null}
+          <ListInput
+            label={t('from', { currency: sign(fromCurrency) })}
+            type="text"
+            inputMode="decimal"
+            placeholder="0"
+            value={fromText}
+            onChange={(event: { target: { value: string } }) => setFromText(event.target.value)}
+            error={shown('from')}
+            inputClassName="tabular-nums"
+          />
+          <ListInput
+            label={t('rate')}
+            type="text"
+            inputMode="decimal"
+            placeholder={t('ratePlaceholder')}
+            value={rate}
+            onChange={(event: { target: { value: string } }) => setRateText(plainRate(event.target.value))}
+            error={shown('rate')}
+            inputClassName="tabular-nums"
+          />
+          <ListItem title={t('to', { currency: sign(toCurrency) })} after={<span dir="ltr" className="tabular-nums">{toAmount === null ? '—' : money({ amount: toAmount, currency: toCurrency })}</span>} />
+        </List>
+        <List strong inset colors={IOS_GROUP} className="ios:my-5">
+          <ListItem title={t('profit')} after={<span dir="ltr" className={profitClass}>{profit ? money(profit, true) : '—'}</span>} footer={today ? t('todayRate', { rate: today }) : t('noTodayRate')} />
+        </List>
+        {CAN_SAVE_EXCHANGE ? null : <p className="text-muted-foreground px-8 pb-6 text-sm">{t('soon')}</p>}
+      </IosSheet>
+    );
+  }
 
   return (
     <Modal

@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore } from 'react';
 
 import { WheelPicker } from '@/components/motion/wheel-picker';
+import { PHONE_SHEET } from '@/components/phone-sheet';
+import { SheetHandle } from '@/components/sheet-handle';
 import { cn } from '@/lib/utils';
 
 /*
@@ -101,7 +103,17 @@ export function DateWheel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Popup className="bg-popover text-popover-foreground ring-foreground/10 fixed start-1/2 top-1/2 z-[150] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-4 rounded-3xl px-5 py-4 shadow-xl outline-none ring-1 transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 rtl:translate-x-1/2">
+        {/* Phones: the page behind dims, as under any sheet. */}
+        <Dialog.Backdrop className="fixed inset-0 z-[149] bg-black/40 transition-opacity duration-300 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 md:hidden" />
+        <Dialog.Popup
+          className={cn(
+            'bg-popover text-popover-foreground ring-foreground/10 fixed start-1/2 top-1/2 z-[150] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-4 rounded-3xl px-5 py-4 shadow-xl outline-none ring-1 transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 rtl:translate-x-1/2',
+            // Phones: a sheet from the bottom, the wheel across its width.
+            PHONE_SHEET,
+            'max-md:start-0 max-md:pt-3 max-md:[&>div:nth-of-type(1)]:w-full max-md:[&>div:nth-of-type(1)]:justify-center',
+          )}
+        >
+          <SheetHandle />
           <Dialog.Title className="text-muted-foreground text-sm font-normal">
             {new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(at)}{' '}
             <span className="text-foreground font-medium tabular-nums">{new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)}</span>

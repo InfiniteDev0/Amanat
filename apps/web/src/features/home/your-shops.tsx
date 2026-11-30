@@ -150,7 +150,8 @@ export function YourShops({ shops, main, onShown }: { shops: WorkspaceMembership
       <Carousel setApi={setApi} opts={{ align: 'start', direction: dir }}>
         <CarouselContent className="-ms-3">
           {shops.map(({ workspace }) => (
-            <CarouselItem key={workspace.id} className="basis-[88%] ps-3 sm:basis-[60%] lg:basis-[46%]">
+            // One shop on a phone: the whole width (no next card to peek at).
+            <CarouselItem key={workspace.id} className={cn('basis-[88%] ps-3 sm:basis-[60%] lg:basis-[46%]', shops.length === 1 && 'max-sm:basis-full')}>
               <ShopCard
                 shop={workspace}
                 hidden={hidden}

@@ -363,7 +363,10 @@
     "dateRange": "Muddada taariikhda",
     "accountMenu": "Akoonkaaga",
     "plan": "Free plan",
-    "you": "Adiga"
+    "you": "Adiga",
+    "create": "Samee",
+    "closePanel": "Xir",
+    "profile": "Adiga iyo dejinta"
   },
   "theme": {
     "label": "Muuqaalka",
@@ -892,7 +895,8 @@
       "shop": "Dukaan"
     },
     "byShop": "Faa'iidada dukaan kasta",
-    "together": "Dukaamada la doortay"
+    "together": "Dukaamada la doortay",
+    "toToday": "Maanta"
   },
   "account": {
     "cashUsd": "$ Kaash",
@@ -1627,7 +1631,8 @@
     "couldNotSave": "Lama kaydin karin",
     "fromRequired": "Inta uu keenayo.",
     "rateRequired": "Sicirka, sida 129.",
-    "soon": "Kaydinta sarrifka waxay imaan doontaa cusboonaysiinta xigta."
+    "soon": "Kaydinta sarrifka waxay imaan doontaa cusboonaysiinta xigta.",
+    "saveShort": "Kaydi"
   },
   "switcher": {
     "label": "Beddel dukaanka",

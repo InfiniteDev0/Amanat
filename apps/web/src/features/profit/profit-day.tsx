@@ -4,7 +4,7 @@ import { dealSection } from '@sarrif/core';
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, FileDownIcon, SheetIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, Suspense, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, Suspense, type TouchEvent as ReactTouchEvent, useEffect, useRef, useState } from 'react';
 
 import { DateWheel } from '@/components/date-wheel';
 import { ShopBadge } from '@/components/shop-badge';
@@ -111,6 +111,43 @@ function Day() {
     document.body.style.userSelect = 'none';
   };
 
+  // A swipe sideways changes the day, as a phone's calendar does: left for the
+  // next day, right for the one before (the other way round in Arabic). The new
+  // day slides in from the side it was swiped towards.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const [slide, setSlide] = useState(0);
+  const goPrevious = () => {
+    setSlide(-1);
+    previous();
+  };
+  const goNext = () => {
+    if (isToday) return;
+    setSlide(1);
+    next();
+  };
+  const goToday = () => {
+    setSlide(1);
+    setDay(today);
+  };
+  const onTouchStart = (event: ReactTouchEvent) => {
+    const touch = event.touches[0];
+    // Not from something that scrolls sideways itself (the shop boxes) or a field.
+    const target = event.target as HTMLElement;
+    swipe.current = touch && event.touches.length === 1 && !target.closest('input, textarea, [data-no-swipe]') ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const onTouchEnd = (event: ReactTouchEvent) => {
+    const start = swipe.current;
+    const touch = event.changedTouches[0];
+    swipe.current = null;
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const forward = rtl ? dx > 0 : dx < 0;
+    if (forward) goNext();
+    else goPrevious();
+  };
+
   const [exchanging, setExchanging] = useState(false);
   const take = useDealExport(shopNames);
   const viewRows = view === 'exchange' ? exchange : view === 'sallam' ? sallam : rows;
@@ -135,10 +172,10 @@ function Day() {
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[96rem] flex-1 flex-col px-4 py-6 lg:overflow-hidden lg:px-6 lg:pb-0">
+    <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="mx-auto flex h-full min-h-0 w-full max-w-[96rem] flex-1 flex-col px-4 py-6 lg:overflow-hidden lg:px-6 lg:pb-0">
       {/* The day and its arrows; across from it All | Exchange | Sallam; a line under them. */}
       <div className="flex shrink-0 flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 dark:border-neutral-800">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:justify-between">
           {/* The date itself opens the wheel: pick any day. */}
           <button
             type="button"
@@ -152,25 +189,36 @@ function Day() {
               <span className="text-muted-foreground">{new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(shown)}</span>
             </span>
           </button>
-          <div className="flex items-center">
-            <Button variant="ghost" size="icon-sm" aria-label={t('previousDay')} onClick={previous}>
+          <div className="flex items-center gap-1">
+            {/* Another day: the way back to today. */}
+            {isToday ? null : (
+              <button type="button" onClick={goToday} className="text-primary me-1 h-8 rounded-full bg-blue-500/12 px-3 text-sm font-semibold text-blue-600 transition-colors active:bg-blue-500/20 dark:text-blue-400">
+                {t('toToday')}
+              </button>
+            )}
+            {/* Phones: round and thumb-sized. */}
+            <Button variant="ghost" size="icon-sm" aria-label={t('previousDay')} onClick={goPrevious} className="max-sm:bg-foreground/5 max-sm:size-9 max-sm:rounded-full">
               <ChevronLeftIcon className="rtl:rotate-180" />
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label={t('nextDay')} onClick={next} disabled={isToday}>
+            <Button variant="ghost" size="icon-sm" aria-label={t('nextDay')} onClick={goNext} disabled={isToday} className="max-sm:bg-foreground/5 max-sm:size-9 max-sm:rounded-full">
               <ChevronRightIcon className="rtl:rotate-180" />
             </Button>
           </div>
         </div>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
-        {/* The day's profit to take away: what's showing (All, Exchange or Sallam), as a PDF or a CSV. */}
+        {/* The day's profit to take away: what's showing (All, Exchange or Sallam), as a PDF or a CSV.
+            Only when there's something to take: no deals, no button. */}
+        {viewRows.length > 0 ? (
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={!deals.data}
-            className="bg-muted text-foreground hover:bg-muted/70 flex h-8 shrink-0 items-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:opacity-40 [&_svg]:size-4"
+            aria-label={t('export.download')}
+            className="bg-muted text-foreground hover:bg-muted/70 flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium transition-colors disabled:opacity-40 sm:px-3 [&_svg]:size-4"
           >
             <DownloadIcon />
-            {t('export.download')}
+            {/* Phones: just the icon, so the tabs beside it fit. */}
+            <span className="max-sm:hidden">{t('export.download')}</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={6} className="w-48 rounded-lg p-1.5">
             <DropdownMenuItem className="gap-2.5 py-2" onClick={() => void take.pdf(viewRows, viewTitle, dayName)}>
@@ -183,8 +231,9 @@ function Day() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        ) : null}
         {/* All | Exchange | Sallam, as Barista's segment tabs: the pill slides to the one picked. */}
-        <div role="tablist" aria-label={t('views.label')} className="flex w-full shrink-0 rounded-md bg-black/[0.06] p-0.5 sm:w-auto dark:bg-white/[0.08]">
+        <div role="tablist" aria-label={t('views.label')} className="flex min-w-0 flex-1 rounded-md bg-black/[0.06] p-0.5 sm:flex-none dark:bg-white/[0.08]">
           {VIEWS.map((value) => (
             <button
               key={value}
@@ -209,7 +258,7 @@ function Day() {
 
       {/* More than one shop: each one's profit for what's showing, then all of them together. */}
       {many ? (
-        <div role="list" aria-label={t('byShop')} className="scrollbar-none flex shrink-0 gap-2 overflow-x-auto pt-4">
+        <div role="list" data-no-swipe aria-label={t('byShop')} className="scrollbar-none flex shrink-0 gap-2 overflow-x-auto pt-4">
           {shops.map((shop) => {
             const own = viewRows.filter((row) => row.shop?.id === shop.id);
             return (
@@ -233,6 +282,13 @@ function Day() {
         </div>
       ) : null}
 
+      <motion.div
+        key={day}
+        initial={slide === 0 ? false : { opacity: 0, x: (rtl ? -1 : 1) * slide * 48 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="flex min-h-0 flex-1 flex-col"
+      >
       {view === 'all' ? (
         <div ref={box} style={{ '--split': `${split}%` } as CSSProperties} className="flex min-h-0 flex-1 flex-col gap-6 pt-4 lg:flex-row lg:gap-0">
           <div className="flex min-h-0 min-w-0 flex-col lg:w-(--split) lg:flex-none lg:pe-6">{column(t('exchange'), exchange)}</div>
@@ -269,6 +325,7 @@ function Day() {
       ) : (
         <div className="flex min-h-0 flex-1 flex-col pt-4">{view === 'exchange' ? column(t('exchange'), exchange) : column(t('sallam'), sallam)}</div>
       )}
+      </motion.div>
     </div>
   );
 }

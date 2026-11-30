@@ -6,6 +6,8 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { PageBreadcrumb } from '@/components/layout/page-breadcrumb';
 import { TopBar } from '@/components/layout/top-bar';
+import { MobileHeader } from '@/components/mobile/mobile-header';
+import { MobileTabBar } from '@/components/mobile/mobile-tab-bar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { directionOf } from '@/i18n/routing';
 
@@ -30,6 +32,10 @@ function sidebarWasOpen(): boolean {
  *
  * Sidebar and main start at the same height and end the same gap above the
  * bottom. The setup wizard draws the same frame behind itself.
+ *
+ * Phones, as Manasik's: no top bar or sidebar. The main panel fills the
+ * screen with your name, the activity log and the bell at its top, the page
+ * scrolling under them, and the glass tab bar (with +) floating at the bottom.
  */
 export function AppFrame({ title, workspaceId, children }: { title: ReactNode; workspaceId: string; children: ReactNode }) {
   const dir = directionOf(useLocale());
@@ -37,7 +43,9 @@ export function AppFrame({ title, workspaceId, children }: { title: ReactNode; w
 
   return (
     <div className="bg-background flex h-svh flex-col overflow-hidden">
-      <TopBar title={title} />
+      <div className="max-md:hidden">
+        <TopBar title={title} />
+      </div>
       <SidebarProvider
         defaultOpen={defaultOpen}
         className="min-h-0 flex-1"
@@ -53,8 +61,13 @@ export function AppFrame({ title, workspaceId, children }: { title: ReactNode; w
         {/* Below the top bar (h-11), not over it. The card's own padding (p-2,
             "inset") is the gap to the screen's edges and to the main panel. */}
         <AppSidebar variant="inset" dir={dir} workspaceId={workspaceId} className="top-12 bottom-0 h-auto pt-0" />
-        <SidebarInset className="border-border mt-0! min-h-0 overflow-hidden rounded-sm! border">
-          <div className="scrollbar-pill flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+        <SidebarInset className="border-border mt-0! min-h-0 overflow-hidden rounded-sm! border max-md:fixed max-md:inset-0 max-md:rounded-none! max-md:border-0">
+          <MobileHeader />
+          {/* On a phone, room under every page for the bar floating over the bottom. */}
+          <div data-app-scroll className="scrollbar-pill flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto max-md:overflow-x-hidden max-md:overscroll-contain max-md:pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+            {children}
+          </div>
+          <MobileTabBar workspaceId={workspaceId} />
         </SidebarInset>
       </SidebarProvider>
     </div>

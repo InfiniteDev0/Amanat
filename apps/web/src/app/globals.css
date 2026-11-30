@@ -9,8 +9,22 @@
 @import "@heroui/styles/components/tabs.css" layer(components);
 @import "@heroui/styles/components/avatar.css" layer(components);
 @import "@heroui/styles/components/range-calendar.css" layer(components);
+/* Konsta UI (iOS sheets, grouped lists, segmented controls on phones:
+   components/mobile/ios-sheet.tsx). Before the dark variant below, so ours,
+   declared after, is the one in force. */
+@import "konsta/react/theme.css";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Konsta paints .dark (our <html>) pure black and white, and sets its iOS
+   parts in the system font: the app keeps its own page colours and font. */
+.dark {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+.k-ios {
+  font-family: inherit;
+}
 
 
 /* Manasik brand palette → utilities like bg-vivid-cyan, text-ocean-green.

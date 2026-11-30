@@ -363,7 +363,10 @@
     "dateRange": "Date range",
     "accountMenu": "Your account",
     "plan": "Free plan",
-    "you": "You"
+    "you": "You",
+    "create": "Create",
+    "closePanel": "Close",
+    "profile": "You & settings"
   },
   "theme": {
     "label": "Theme",
@@ -892,7 +895,8 @@
       "shop": "Shop"
     },
     "byShop": "Profit by shop",
-    "together": "All ticked shops"
+    "together": "All ticked shops",
+    "toToday": "Today"
   },
   "account": {
     "cashUsd": "$ Cash",
@@ -1627,7 +1631,8 @@
     "couldNotSave": "Couldn't save",
     "fromRequired": "How much they hand over.",
     "rateRequired": "The rate, like 129.",
-    "soon": "Saving exchanges comes in the next update."
+    "soon": "Saving exchanges comes in the next update.",
+    "saveShort": "Save"
   },
   "switcher": {
     "label": "Switch shop",

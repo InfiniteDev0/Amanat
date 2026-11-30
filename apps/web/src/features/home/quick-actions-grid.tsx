@@ -68,17 +68,18 @@ function Tile({ id, icon, label, hint, onClick, href, disabled, compact }: TileP
     'group outline-none focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-45 transition-colors',
     compact
       ? 'flex flex-col items-center gap-2 rounded-lg p-2 text-center hover:bg-foreground/4'
-      : 'bg-foreground/4 hover:bg-foreground/7 disabled:hover:bg-foreground/4 flex items-center gap-3 rounded-lg p-3 text-start',
+      : // Phones, as iOS's app grid: the icon on its colour, the name under it, no line of hint.
+        'bg-foreground/4 hover:bg-foreground/7 disabled:hover:bg-foreground/4 flex items-center gap-3 rounded-lg p-3 text-start max-md:flex-col max-md:gap-2 max-md:bg-transparent max-md:p-1 max-md:text-center max-md:hover:bg-transparent',
   );
   const content = (
     <>
-      <span className={cn('flex shrink-0 items-center justify-center rounded-lg [&_svg]:size-5', compact ? 'size-11' : 'size-10', TINT[id])}>{icon}</span>
+      <span className={cn('flex shrink-0 items-center justify-center rounded-lg [&_svg]:size-5', compact ? 'size-11' : 'size-10 max-md:size-14 max-md:rounded-2xl max-md:[&_svg]:size-6', TINT[id])}>{icon}</span>
       {compact ? (
         <span className="text-xs font-medium">{label}</span>
       ) : (
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-semibold">{label}</span>
-          {hint ? <span className="text-muted-foreground truncate text-xs">{hint}</span> : null}
+        <span className="flex min-w-0 flex-col max-md:w-full">
+          <span className="truncate text-sm font-semibold max-md:text-xs max-md:font-medium">{label}</span>
+          {hint ? <span className="text-muted-foreground truncate text-xs max-md:hidden">{hint}</span> : null}
         </span>
       )}
     </>
@@ -118,7 +119,7 @@ export function QuickActionsGrid({ shops, shopId, compact = false, className }: 
   const duration = reduce ? 0 : 0.35;
 
   const tile = (props: Omit<TileProps, 'compact'>) => <Tile key={props.id} {...props} compact={compact} />;
-  const grid = cn('grid gap-2', compact ? 'grid-cols-4' : 'grid-cols-2 md:grid-cols-4');
+  const grid = cn('grid gap-2', compact ? 'grid-cols-4' : 'grid-cols-4 gap-y-4 md:gap-y-2');
 
   return (
     <section aria-labelledby="quick-actions" className={cn(className)}>
