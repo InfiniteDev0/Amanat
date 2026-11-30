@@ -373,3 +373,38 @@ p {
     display: none;
   }
 }
+
+/* liqui.design (components/ui/tab-bar.tsx): its glass colours, all --lq-*. */
+:root {
+  --lq-radius: 16px;
+  --lq-text: rgba(0, 0, 0, 0.85);
+  --lq-text-dim: rgba(0, 0, 0, 0.5);
+  --lq-tint: rgba(255, 255, 255, 0.48);
+  --lq-tint-deep: rgba(255, 255, 255, 0.14);
+  --lq-rim-hi: rgba(255, 255, 255, 0.85);
+  --lq-rim-lo: rgba(255, 255, 255, 0.28);
+  --lq-shadow: 0 24px 60px rgba(10, 15, 40, 0.35), 0 4px 14px rgba(10, 15, 40, 0.18);
+  --lq-highlight: rgba(255, 255, 255, 0.5);
+  --lq-control: rgba(255, 255, 255, 0.72);
+  --lq-control-rim: rgba(28, 28, 40, 0.16);
+  --lq-accent: #0088ff;
+  --lq-danger: #ff383c;
+  --lq-danger-text: #e0262b;
+  --lq-scrim: rgba(12, 14, 28, 0.32);
+}
+.dark {
+  --lq-text: rgba(255, 255, 255, 0.85);
+  --lq-text-dim: rgba(255, 255, 255, 0.55);
+  --lq-tint: rgba(30, 32, 46, 0.62);
+  --lq-tint-deep: rgba(18, 20, 32, 0.4);
+  --lq-rim-hi: rgba(255, 255, 255, 0.5);
+  --lq-rim-lo: rgba(255, 255, 255, 0.12);
+  --lq-shadow: 0 24px 60px rgba(0, 0, 5, 0.55), 0 4px 14px rgba(0, 0, 5, 0.35);
+  --lq-highlight: rgba(255, 255, 255, 0.18);
+  --lq-control: rgba(126, 128, 146, 0.3);
+  --lq-control-rim: rgba(255, 255, 255, 0.22);
+  --lq-accent: #0091ff;
+  --lq-danger: #ff4245;
+  --lq-danger-text: #ff6467;
+  --lq-scrim: rgba(0, 0, 6, 0.48);
+}

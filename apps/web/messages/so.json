@@ -1169,7 +1169,11 @@
     "openingFor": "Lacagta bilowga ee {account}",
     "themeHint": "Iftiin ama mugdi, qalabkan.",
     "languageHint": "Luqadda app-ka ee adiga.",
-    "signOutHint": "Dukaannadaada waa la kaydiyay. Wax walba halkan ayay joogaan markaad soo noqoto."
+    "signOutHint": "Dukaannadaada waa la kaydiyay. Wax walba halkan ayay joogaan markaad soo noqoto.",
+    "phone": {
+      "thisShop": "Dukaankan",
+      "general": "Guud"
+    }
   },
   "search": {
     "placeholder": "Raadi",
@@ -1632,7 +1636,10 @@
     "fromRequired": "Inta uu keenayo.",
     "rateRequired": "Sicirka, sida 129.",
     "soon": "Kaydinta sarrifka waxay imaan doontaa cusboonaysiinta xigta.",
-    "saveShort": "Kaydi"
+    "saveShort": "Kaydi",
+    "boardRate": "Sicirka maanta (1 $ oo KSh ah)",
+    "boardHint": "Maanta lama dhigin. Dukaanka oo dhan ayaa loo kaydiyaa; faa’iidada ayaa lagu xisaabiyaa.",
+    "boardRequired": "Sicirka maanta, sida 129."
   },
   "switcher": {
     "label": "Beddel dukaanka",

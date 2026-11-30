@@ -1581,7 +1581,9 @@ export function CalculatorPage() {
   const sheetsKey = `amanat.calculator.sheets.${workspace.id}`;
   const closedKey = `amanat.calculator.closed.${workspace.id}`;
 
-  const [ready, setReady] = useState(recentlySeen);
+  // The intro loader is off (the user, 2026-11-30): the page shows at once, its cards shimmer until the numbers are in.
+  // const [ready, setReady] = useState(recentlySeen);
+  const [ready, setReady] = useState(true);
   useEffect(() => {
     store(SEEN_KEY, Date.now());
     const keep = window.setInterval(() => store(SEEN_KEY, Date.now()), 60_000);

@@ -1169,7 +1169,11 @@
     "openingFor": "Opening amount of {account}",
     "themeHint": "Light or dark, on this device.",
     "languageHint": "The app's language for you.",
-    "signOutHint": "Your shops are saved. Everything is here when you come back."
+    "signOutHint": "Your shops are saved. Everything is here when you come back.",
+    "phone": {
+      "thisShop": "This shop",
+      "general": "General"
+    }
   },
   "search": {
     "placeholder": "Search",
@@ -1632,7 +1636,10 @@
     "fromRequired": "How much they hand over.",
     "rateRequired": "The rate, like 129.",
     "soon": "Saving exchanges comes in the next update.",
-    "saveShort": "Save"
+    "saveShort": "Save",
+    "boardRate": "Today's rate (1 $ in KSh)",
+    "boardHint": "Not set yet today. Saved for the whole shop; profit is counted against it.",
+    "boardRequired": "Today's rate, like 129."
   },
   "switcher": {
     "label": "Switch shop",

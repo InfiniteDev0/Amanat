@@ -14,6 +14,7 @@ import { useAccounts } from '@/features/accounts/queries';
 import { Field, inputClass, PickSelect } from '@/features/calculator/fields';
 import { useCreateDeal } from '@/features/deals/queries';
 import { useShortMoney } from '@/features/profit/money-text';
+import { useSetRates } from '@/features/rates/queries';
 import { useMyWorkspaces } from '@/features/workspaces/queries';
 import { CAN_SAVE_EXCHANGE } from '@/lib/api';
 import { formErrorKey, useMessage } from '@/lib/api/errors';
@@ -50,15 +51,22 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
   const summary = useDaySummary(shopId).data;
   const accounts = (useAccounts(shopId).data ?? []).filter((a) => !a.archived);
   const create = useCreateDeal(shopId);
+  const setRates = useSetRates(shopId);
   // bought: the customer brings dollars, takes shillings. sold: brings shillings, takes dollars.
   const [side, setSide] = useState<ExchangeSide>('bought');
   const [fromText, setFromText] = useState('');
   const [rateText, setRateText] = useState<string | null>(null);
+  // Today's rate, when the shop hasn't set it yet: asked for here, saved before the exchange.
+  const [boardText, setBoardText] = useState('');
   const [tried, setTried] = useState(false);
 
   // Today's rate (KSh for 1 $), as the shop set it.
   const pair = summary?.board.rates.KES;
-  const today = pair ? midRate(pair).toString() : null;
+  const setToday = pair ? midRate(pair).toString() : null;
+  // Not set yet (and the shop is loaded): the form asks for it, and profit counts against what's typed.
+  const needsRate = Boolean(summary) && !setToday;
+  const boardOk = /^\d+(\.\d{1,6})?$/.test(boardText) && Number(boardText) > 0;
+  const today = setToday ?? (needsRate && boardOk ? boardText : null);
   const rate = rateText ?? today ?? '';
   const rateOk = /^\d+(\.\d{1,6})?$/.test(rate) && Number(rate) > 0;
 
@@ -71,6 +79,7 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
       setSide('bought');
       setFromText('');
       setRateText(null);
+      setBoardText('');
       setTried(false);
     }
   }
@@ -87,15 +96,19 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
   const errors = {
     from: fromAmount && fromAmount > 0 ? null : t('fromRequired'),
     rate: rateOk ? null : t('rateRequired'),
+    board: !needsRate || boardOk ? null : t('boardRequired'),
   };
   const shown = (key: keyof typeof errors) => (tried ? errors[key] : null);
-  const dirty = Boolean(fromText.trim()) || rateText !== null;
+  const dirty = Boolean(fromText.trim()) || rateText !== null || Boolean(boardText);
+  const busy = create.isPending || setRates.isPending;
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     setTried(true);
-    if (errors.from || errors.rate || dollars === null || !usdAccount || !kesAccount) return;
-    create.mutateAsync({ type: 'exchange', side, amount: dollars, rate, usdAccountId: usdAccount.id, kesAccountId: kesAccount.id, customer: null, note: null }).then(
+    if (errors.from || errors.rate || errors.board || dollars === null || !usdAccount || !kesAccount || !summary) return;
+    // No rate today: today's rate first (the whole shop's, as Set rates saves it), then the exchange.
+    const ready = needsRate ? setRates.mutateAsync({ date: summary.date, rates: [{ currency: 'KES', buy: boardText, sell: boardText }] }) : Promise.resolve();
+    ready.then(() => create.mutateAsync({ type: 'exchange', side, amount: dollars, rate, usdAccountId: usdAccount.id, kesAccountId: kesAccount.id, customer: null, note: null })).then(
       () => {
         gooeyToast.success(t('saved'));
         onClose();
@@ -112,7 +125,7 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
   // in a group of its own, today's rate under it.
   if (phone) {
     return (
-      <IosSheet open={open} onClose={onClose} title={t('title')} cancelLabel={t('cancel')} saveLabel={create.isPending ? t('saving') : t('saveShort')} onSave={() => submit()} saving={create.isPending || !CAN_SAVE_EXCHANGE}>
+      <IosSheet open={open} onClose={onClose} title={t('title')} cancelLabel={t('cancel')} saveLabel={busy ? t('saving') : t('saveShort')} onSave={() => submit()} saving={busy || !CAN_SAVE_EXCHANGE}>
         <div dir="ltr" className="px-4 pt-3">
           <Segmented strong rounded colors={IOS_SEGMENTED}>
             {(['bought', 'sold'] as const).map((way) => (
@@ -130,6 +143,21 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
             ))}
           </Segmented>
         </div>
+        {needsRate ? (
+          <List strong inset colors={IOS_GROUP} className="ios:my-5">
+            <ListInput
+              label={t('boardRate')}
+              type="text"
+              inputMode="decimal"
+              placeholder={t('ratePlaceholder')}
+              value={boardText}
+              onChange={(event: { target: { value: string } }) => setBoardText(plainRate(event.target.value))}
+              info={t('boardHint')}
+              error={shown('board')}
+              inputClassName="tabular-nums"
+            />
+          </List>
+        ) : null}
         <List strong inset colors={IOS_GROUP} className="ios:my-5">
           {shops.length > 1 ? (
             <ListInput
@@ -191,8 +219,8 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
           <AdminButton variant="ghost" onClick={onClose}>
             {t('cancel')}
           </AdminButton>
-          <AdminButton variant="primary" disabled={create.isPending || !CAN_SAVE_EXCHANGE} onClick={() => submit()}>
-            {create.isPending ? t('saving') : t('save')}
+          <AdminButton variant="primary" disabled={busy || !CAN_SAVE_EXCHANGE} onClick={() => submit()}>
+            {busy ? t('saving') : t('save')}
           </AdminButton>
         </>
       }
@@ -209,6 +237,22 @@ export function ExchangeDialog({ open, onClose, shopId: startShop }: { open: boo
           placeholder={t('shop')}
           options={shops.map(({ workspace: shop }) => ({ value: shop.id, label: shop.name, badge: shop.isMain ? t('main') : undefined, detail: shop.location || undefined }))}
         />
+
+        {/* No rate today: asked for here, saved with the exchange. */}
+        {needsRate ? (
+          <Field label={t('boardRate')} htmlFor="exchange-board" error={shown('board')}>
+            <input
+              id="exchange-board"
+              inputMode="decimal"
+              dir="ltr"
+              value={boardText}
+              onChange={(e) => setBoardText(plainRate(e.target.value))}
+              placeholder={t('ratePlaceholder')}
+              className={cn(inputClass, 'tabular-nums', shown('board') && INPUT_ERROR)}
+            />
+            <p className="text-muted-foreground mt-1.5 text-[0.8125rem]">{t('boardHint')}</p>
+          </Field>
+        ) : null}
 
         {/* From ⇄ To, and the rate beside them. */}
         <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_8.5rem]">

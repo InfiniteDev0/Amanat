@@ -107,7 +107,13 @@ export function Greeting() {
   const firstName = useSession().data?.name.trim().split(/\s+/)[0] ?? '';
   const greeting = t(`greeting.${partOfDay(useShopHour(workspace.timeZone))}`);
   // Luxurious Roman has one weight: no bold, or the browser fakes it.
-  return <h1 className="hero text-2xl font-normal">{firstName ? t('greetingNamed', { greeting, name: firstName }) : greeting}</h1>;
+  return (
+    // No greeting on a phone (the user, 2026-11-30): today's rate has the row to itself.
+    <h1 className="hero text-2xl font-normal max-md:sr-only">
+      {/* On a phone the header shows only your photo, so the greeting carries your name. */}
+      {firstName ? t('greetingNamed', { greeting, name: firstName }) : greeting}
+    </h1>
+  );
 }
 
 /**

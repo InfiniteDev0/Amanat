@@ -345,9 +345,28 @@ export function supabaseShops(auth: SarrifApi['auth']): Pick<SarrifApi, 'onboard
         const upserts = (Object.entries(quotes) as [CurrencyCode, string][])
           .filter(([code]) => row.workspace.currencies.includes(code))
           .map(([currency, perUsd]) => ({ workspace_id: row.workspace.id, date, currency, units_per_usd: perUsd }));
-        const { error } = await withTimeout(
-          supabase().from('rates').upsert(upserts, { onConflict: 'workspace_id,date,currency' }),
+        // Not an upsert: INSERT … ON CONFLICT DO UPDATE needs UPDATE on every column it
+        // names, and the owner may only update units_per_usd (main_shop.sql), so
+        // Postgres refused every upsert. Change the day's rate if it's there, else add it.
+        // const { error } = await withTimeout(
+        //   supabase().from('rates').upsert(upserts, { onConflict: 'workspace_id,date,currency' }),
+        // );
+        const results = await withTimeout(
+          Promise.all(
+            upserts.map(async (quote) => {
+              const changed = await supabase()
+                .from('rates')
+                .update({ units_per_usd: quote.units_per_usd })
+                .eq('workspace_id', quote.workspace_id)
+                .eq('date', quote.date)
+                .eq('currency', quote.currency)
+                .select('currency');
+              if (changed.error || (changed.data?.length ?? 0) > 0) return changed;
+              return supabase().from('rates').insert(quote);
+            }),
+          ),
         );
+        const error = results.find((result) => result.error)?.error;
         if (error) throw databaseError(error, 'setRates');
         return forDate(shopId, date);
       },

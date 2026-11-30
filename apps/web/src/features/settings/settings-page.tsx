@@ -2,12 +2,14 @@
 
 import { type Account, addDays, fromMinor, LANGUAGES, parseAmount } from '@sarrif/core';
 import { gooeyToast } from 'goey-toast';
-import { LogOutIcon } from 'lucide-react';
+import { ChevronRightIcon, LogOutIcon, PaletteIcon, StoreIcon, Trash2Icon, TrendingUpIcon, UserRoundIcon, UsersIcon, WalletIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { Flag } from '@/components/flag';
+import { Photo } from '@/components/layout/user-menu';
+import { PhonePage } from '@/components/mobile/phone-page';
 import { LOCALE_FLAG, useSwitchLocale } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import { useAccountLabel } from '@/features/accounts/account-label';
@@ -21,6 +23,9 @@ import { isTheme } from '@/features/theme/theme';
 import { useTheme } from '@/features/theme/use-theme';
 import { useShopDay } from '@/features/workspaces/shop-day';
 import { useUpdateWorkspace } from '@/features/workspaces/queries';
+import { PeopleDialog } from '@/features/team/people-dialog';
+import { Link } from '@/i18n/navigation';
+import { usePhone } from '@/lib/use-phone';
 import { useWorkspace } from '@/features/workspaces/workspace-context';
 import { formErrorKey, useMessage } from '@/lib/api/errors';
 import { currencyFlag } from '@/lib/currency-flag';
@@ -307,6 +312,9 @@ export function SettingsPage() {
   const t = useTranslations('settings');
   const { workspace } = useWorkspace();
   const [tab, setTab] = useState<Tab>('shop');
+  // A phone: iOS's Settings instead of the tabs (PhoneSettings, below).
+  const phone = usePhone();
+  if (phone) return <PhoneSettings />;
 
   return (
     <div className="flex h-full w-full flex-col px-6 pt-6 lg:px-10">
@@ -338,6 +346,102 @@ export function SettingsPage() {
         {tab === 'appearance' ? <AppearanceTab /> : null}
         {tab === 'account' ? <AccountTab /> : null}
       </div>
+    </div>
+  );
+}
+
+/* ── Phones ──────────────────────────────────────────────────────────── */
+
+const SECTION_ICONS: Record<Tab, ReactNode> = {
+  shop: <StoreIcon />,
+  accounts: <WalletIcon />,
+  rates: <TrendingUpIcon />,
+  appearance: <PaletteIcon />,
+  account: <UserRoundIcon />,
+};
+
+/** A row of the phone's Settings: icon, name, chevron (a button, or a link to a page). */
+function SettingsRow({ icon, label, onClick, href, danger = false }: { icon: ReactNode; label: string; onClick?: () => void; href?: string; danger?: boolean }) {
+  const look = cn('active:bg-foreground/5 flex h-12 w-full items-center gap-3.5 rounded-xl text-start text-[17px]', danger && 'text-red-600 dark:text-red-400');
+  const content = (
+    <>
+      <span className={cn('flex shrink-0 [&_svg]:size-[21px]', danger ? 'text-red-600 dark:text-red-400' : 'text-foreground/60')}>{icon}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {danger ? null : <ChevronRightIcon className="text-foreground/30 size-5 shrink-0 rtl:rotate-180" />}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={look}>
+      {content}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={look}>
+      {content}
+    </button>
+  );
+}
+
+/**
+ * Settings on a phone, as iOS's (and Kole Jain's): you at the top, then the
+ * shop's settings and the general ones as lists, each row opening its own
+ * page that slides in from the side; Sign out at the end.
+ */
+function PhoneSettings() {
+  const t = useTranslations();
+  const { workspace, role } = useWorkspace();
+  const user = useSession().data;
+  const signOut = useSignOutAndLeave();
+  const [open, setOpen] = useState<Tab | null>(null);
+  // Kept while the page slides out, so its contents don't vanish mid-slide.
+  const [shown, setShown] = useState<Tab>('shop');
+  const [people, setPeople] = useState(false);
+  const show = (id: Tab) => {
+    setShown(id);
+    setOpen(id);
+  };
+
+  return (
+    // No header above it (mobile-header.tsx): clear of the status bar itself.
+    <div className="flex w-full flex-col px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6">
+      {/* You. */}
+      <div className="flex flex-col items-center gap-2 pb-6">
+        <Photo name={user?.name ?? ''} src={user?.avatar ?? null} className="size-20 rounded-3xl text-3xl" />
+        <p className="text-xl font-semibold tracking-tight">{user?.name}</p>
+        <p className="text-muted-foreground -mt-1.5 text-sm">
+          {t(`roles.${role}`)} · {workspace.name}
+        </p>
+      </div>
+
+      <section className="flex flex-col">
+        <h2 className="mb-1 text-[15px] font-semibold">{t('settings.phone.thisShop')}</h2>
+        {(['shop', 'accounts', 'rates'] as const).map((id) => (
+          <SettingsRow key={id} icon={SECTION_ICONS[id]} label={t(`settings.tabs.${id}`)} onClick={() => show(id)} />
+        ))}
+      </section>
+
+      <div className="border-foreground/10 my-4 border-t" />
+
+      <section className="flex flex-col">
+        <h2 className="mb-1 text-[15px] font-semibold">{t('settings.phone.general')}</h2>
+        {(['appearance', 'account'] as const).map((id) => (
+          <SettingsRow key={id} icon={SECTION_ICONS[id]} label={t(`settings.tabs.${id}`)} onClick={() => show(id)} />
+        ))}
+        <SettingsRow icon={<UsersIcon />} label={t('shell.people')} onClick={() => setPeople(true)} />
+        <SettingsRow icon={<Trash2Icon />} label={t('nav.trash')} href={`/w/${workspace.id}/trash`} />
+      </section>
+
+      <div className="border-foreground/10 my-4 border-t" />
+
+      <SettingsRow icon={<LogOutIcon />} label={t('common.signOut')} onClick={() => signOut()} danger />
+
+      <PhonePage open={open !== null} onBack={() => setOpen(null)} backLabel={t('settings.title')} title={t(`settings.tabs.${shown}`)}>
+        {shown === 'shop' ? <ShopTab key={workspace.id} /> : null}
+        {shown === 'accounts' ? <AccountsTab /> : null}
+        {shown === 'rates' ? <RatesTab /> : null}
+        {shown === 'appearance' ? <AppearanceTab /> : null}
+        {shown === 'account' ? <AccountTab /> : null}
+      </PhonePage>
+      <PeopleDialog open={people} onOpenChange={setPeople} />
     </div>
   );
 }

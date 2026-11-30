@@ -64,7 +64,7 @@ export function AppFrame({ title, workspaceId, children }: { title: ReactNode; w
         <SidebarInset className="border-border mt-0! min-h-0 overflow-hidden rounded-sm! border max-md:fixed max-md:inset-0 max-md:rounded-none! max-md:border-0">
           <MobileHeader />
           {/* On a phone, room under every page for the bar floating over the bottom. */}
-          <div data-app-scroll className="scrollbar-pill flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto max-md:overflow-x-hidden max-md:overscroll-contain max-md:pb-[calc(env(safe-area-inset-bottom)+6rem)]">
+          <div data-app-scroll className="scrollbar-pill flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto max-md:overflow-x-hidden max-md:overscroll-contain max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden max-md:pb-[calc(env(safe-area-inset-bottom)+6rem)]">
             {children}
           </div>
           <MobileTabBar workspaceId={workspaceId} />

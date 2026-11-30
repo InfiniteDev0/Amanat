@@ -1,5 +1,6 @@
 'use client';
 
+import { LiquiGlass } from '@liqui-design/glass';
 import { LANGUAGES } from '@sarrif/core';
 import { ChevronDownIcon, ChevronRightIcon, GemIcon, LogOutIcon, MonitorSmartphoneIcon, MoonIcon, StoreIcon, SunIcon, UserRoundCogIcon, UsersIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -21,6 +22,7 @@ import { NotificationsButton } from '@/features/notifications/notifications-shee
 import { PeopleDialog } from '@/features/team/people-dialog';
 import { useTheme } from '@/features/theme/use-theme';
 import { useWorkspace, WorkspaceProvider } from '@/features/workspaces/workspace-context';
+import { usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 import { BottomSheet } from './bottom-sheet';
@@ -30,9 +32,9 @@ import { BottomSheet } from './bottom-sheet';
 // opens You & settings, a sheet from the bottom with everything the name menu
 // has on a computer.
 
-/** The header's round-cornered icon buttons: filled, 44px, the thumb's size. */
+/** The header's icon buttons, side by side in one glass capsule (as iOS's): round, the thumb's size. */
 const HEADER_ICON =
-  'flex size-11 shrink-0 items-center justify-center rounded-xl bg-foreground/5 text-foreground/80 outline-none active:bg-foreground/10 [&_svg]:size-5';
+  'flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--lq-text)] outline-none active:bg-black/10 dark:active:bg-white/10 [&_svg]:size-5';
 
 /** One row of the sheet: icon, name, chevron. */
 function Row({ icon, label, onClick, danger = false }: { icon: ReactNode; label: string; onClick: () => void; danger?: boolean }) {
@@ -160,19 +162,25 @@ export function MobileHeader() {
   const t = useTranslations('shell');
   const user = useSession().data;
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // Settings has you at its own top (photo, name), so no header there.
+  if (/^\/w\/[^/]+\/settings/.test(pathname)) return null;
 
   return (
     <header className="flex shrink-0 items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2 md:hidden">
       <button type="button" onClick={() => setOpen(true)} aria-label={t('accountMenu')} className="flex min-w-0 flex-1 touch-manipulation items-center gap-2.5 outline-none">
         <Photo name={user?.name ?? ''} src={user?.avatar ?? null} className="size-10 rounded-xl text-lg" />
-        {/* A long name is cut short with …: the first words are enough. */}
-        <span className="max-w-40 truncate text-xl font-semibold tracking-tight">{user?.name}</span>
+        {/* Your photo only (the user, 2026-11-30): Home's greeting says your name. */}
+        {/* <span className="max-w-40 truncate text-xl font-semibold tracking-tight">{user?.name}</span> */}
         <ChevronDownIcon className="text-foreground/60 size-5 shrink-0" />
       </button>
-      <ActivityLog className={cn(HEADER_ICON, '[&_svg]:size-[19px]')}>
-        <ActivityGlyph />
-      </ActivityLog>
-      <NotificationsButton className={HEADER_ICON} />
+      {/* The activity log and the bell in one glass capsule. */}
+      <LiquiGlass radius={24} blur={1} frost={0.35} refraction={40} bezel={12} contentClassName="flex items-center gap-0.5 p-1">
+        <ActivityLog className={cn(HEADER_ICON, '[&_svg]:size-[19px]')}>
+          <ActivityGlyph />
+        </ActivityLog>
+        <NotificationsButton className={HEADER_ICON} />
+      </LiquiGlass>
       <ProfileSheet open={open} onOpenChange={setOpen} />
     </header>
   );

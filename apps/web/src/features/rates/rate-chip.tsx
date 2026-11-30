@@ -35,13 +35,13 @@ export function RateChip({ onlyWhenSet = false }: { /** Hidden while the rate is
         disabled={!canSet}
         onClick={() => setOpen(true)}
         className={cn(
-          'flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+          'flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-md:px-3',
           rate ? 'bg-card text-foreground enabled:hover:bg-card/70' : 'bg-orange-500/15 text-orange-600 enabled:hover:bg-orange-500/25 dark:text-orange-400',
         )}
       >
         {rate ? (
           <>
-            <span className="text-muted-foreground">{t('chip')}</span>
+            <span className="text-muted-foreground whitespace-nowrap">{t('chip')}</span>
             <bdi dir="ltr" className="font-semibold tabular-nums">
               {formatMarket(rate)}
             </bdi>
