@@ -28,7 +28,13 @@ export function useShopDay() {
 
   const setDay = (next: string) => {
     const target = next >= today ? today : next;
-    router.replace(target === today ? pathname : `${pathname}?day=${target}`);
+    // The native history API, not router.replace: a new ?day asked the server
+    // for the page again, so on Vercel every swipe and arrow waited on a round
+    // trip (the user, 2026-11-30). Next keeps useSearchParams in step with it;
+    // the day's figures come from the browser's own queries.
+    // router.replace(target === today ? pathname : `${pathname}?day=${target}`);
+    const here = window.location.pathname;
+    window.history.replaceState(null, '', target === today ? here : `${here}?day=${target}`);
   };
 
   return { day, today, isToday: day === today, setDay, previous: () => setDay(addDays(day, -1)), next: () => setDay(addDays(day, 1)) };

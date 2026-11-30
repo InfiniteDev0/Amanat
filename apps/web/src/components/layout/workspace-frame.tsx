@@ -8,6 +8,7 @@ import { PageBreadcrumb } from '@/components/layout/page-breadcrumb';
 import { TopBar } from '@/components/layout/top-bar';
 import { MobileHeader } from '@/components/mobile/mobile-header';
 import { MobileTabBar } from '@/components/mobile/mobile-tab-bar';
+import { PullToRefresh } from '@/components/mobile/pull-to-refresh';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { directionOf } from '@/i18n/routing';
 
@@ -63,6 +64,8 @@ export function AppFrame({ title, workspaceId, children }: { title: ReactNode; w
         <AppSidebar variant="inset" dir={dir} workspaceId={workspaceId} className="top-12 bottom-0 h-auto pt-0" />
         <SidebarInset className="border-border mt-0! min-h-0 overflow-hidden rounded-sm! border max-md:fixed max-md:inset-0 max-md:rounded-none! max-md:border-0">
           <MobileHeader />
+          {/* Phones: pull down from the top to refresh the figures. */}
+          <PullToRefresh />
           {/* On a phone, room under every page for the bar floating over the bottom. */}
           <div data-app-scroll className="scrollbar-pill flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto max-md:overflow-x-hidden max-md:overscroll-contain max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden max-md:pb-[calc(env(safe-area-inset-bottom)+6rem)]">
             {children}

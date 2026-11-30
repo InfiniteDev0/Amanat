@@ -455,10 +455,17 @@ function PhoneDays({
       clearTimeout(timer);
       timer = setTimeout(settle, 120);
     };
+    // The moment it stops where the browser says so (scrollend); the short wait is for browsers without it.
+    const onScrollEnd = () => {
+      clearTimeout(timer);
+      settle();
+    };
     element.addEventListener('scroll', onScroll, { passive: true });
+    element.addEventListener('scrollend', onScrollEnd);
     return () => {
       clearTimeout(timer);
       element.removeEventListener('scroll', onScroll);
+      element.removeEventListener('scrollend', onScrollEnd);
     };
   }, [day, onSettle]);
 

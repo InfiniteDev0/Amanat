@@ -366,7 +366,8 @@
     "you": "You",
     "create": "Create",
     "closePanel": "Close",
-    "profile": "You & settings"
+    "profile": "You & settings",
+    "refreshing": "Refreshing"
   },
   "theme": {
     "label": "Theme",

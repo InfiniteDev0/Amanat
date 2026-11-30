@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
   // Next's floating "N" badge (dev only) sat on the phone header's bell and the
   // tab bar. Errors still show their overlay without it.
   devIndicators: false,
+  // Pages already visited come back from the browser at once, for 2 minutes, instead
+  // of a round trip to the server on every tab (the default is 0 s). The pages are
+  // client-rendered and fetch their own figures (React Query), so nothing goes stale.
+  experimental: { staleTimes: { dynamic: 120 } },
   // Workspace packages ship TypeScript source; Next compiles them with the app.
   transpilePackages: ['@sarrif/core'],
   turbopack: {
