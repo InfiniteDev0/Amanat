@@ -8,7 +8,9 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { BellRingIcon } from '@/components/icons/bell-ring-icon';
 import { BAR_ICON } from '@/components/layout/top-bar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { NAV_MAIN } from '@/features/workspaces/navigation';
 import { getLastWorkspaceId } from '@/features/workspaces/last-workspace';
+import { maskStyle } from '@/lib/mask';
 import { directionOf } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 
@@ -61,8 +63,10 @@ export function FrameLoading() {
 
   return (
     <div role="status" aria-label={t('loading')} className="bg-background flex h-svh flex-col overflow-hidden">
+      {/* Phones: the phone frame instead (PhoneFrameLoading, below). */}
+      <PhoneFrameLoading name={name} />
       {/* The top bar, as TopBar draws it. */}
-      <div className="relative flex h-12 shrink-0 items-center gap-2 px-2">
+      <div className="relative flex h-12 shrink-0 items-center gap-2 px-2 max-md:hidden">
         <span className={cn('flex h-9 max-w-80 min-w-0 items-center gap-2.5 rounded-lg bg-black/5 ps-1 pe-2 text-[0.9375rem] font-semibold dark:bg-white/5', SHEEN)}>
           <span className="bg-foreground/10 flex size-7 shrink-0 items-center justify-center rounded-md text-sm">{name.trim().charAt(0).toLocaleUpperCase()}</span>
           {name ? <span className="truncate">{name}</span> : <span className="bg-foreground/10 h-3.5 w-20 rounded-full" />}
@@ -93,12 +97,53 @@ export function FrameLoading() {
         // Remounted once this browser's choice is read: open or folded as it was left.
         key={String(open)}
         defaultOpen={open}
-        className="min-h-0 flex-1"
+        className="min-h-0 flex-1 max-md:hidden"
         style={{ '--sidebar-width': 'calc(var(--spacing) * 72)', '--sidebar-width-icon': 'calc(var(--spacing) * 14)' } as CSSProperties}
       >
         <AppSidebar still variant="inset" dir={dir} workspaceId={shopId} className="top-12 bottom-0 h-auto pt-0" />
         <SidebarInset className="border-border mt-0! min-h-0 overflow-hidden rounded-sm! border" />
       </SidebarProvider>
+    </div>
+  );
+}
+
+/** The phone glass (mobile-tab-bar.tsx), for the bar's stand-in. */
+const PHONE_GLASS =
+  'border border-white/70 bg-white/55 backdrop-blur-2xl dark:border-white/15 dark:bg-neutral-900/45';
+
+/**
+ * The phone's frame while the app starts, as it will stay: your photo (its
+ * first letter) and the activity and bell capsule at the top, the tab bar and
+ * + at the bottom, with a sheen over what isn't in yet.
+ */
+function PhoneFrameLoading({ name }: { name: string }) {
+  const tabs = NAV_MAIN.filter((item) => item.key !== 'amanat');
+  return (
+    <div className="fixed inset-0 flex flex-col md:hidden">
+      <div className="flex shrink-0 items-center gap-2 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2">
+        <span className={cn('bg-foreground/10 flex size-10 items-center justify-center rounded-xl text-lg font-semibold', SHEEN)}>{name.trim().charAt(0).toLocaleUpperCase()}</span>
+        <span className="ms-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 p-1">
+          <span className="text-foreground/80 flex size-10 items-center justify-center [&_svg]:size-[19px]">
+            <ActivityGlyph />
+          </span>
+          <span className="text-foreground/80 flex size-10 items-center justify-center">
+            <BellRingIcon className="size-5" />
+          </span>
+        </span>
+      </div>
+      <div className="flex-1 px-4 pt-4">
+        <span className={cn('mx-auto block h-9 w-44 rounded-full bg-foreground/5', SHEEN)} />
+        <span className={cn('mt-8 block h-64 rounded-2xl bg-foreground/5', SHEEN)} />
+      </div>
+      <div className="absolute inset-x-4 bottom-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))] flex items-end gap-3">
+        <div className={cn('flex h-[3.75rem] flex-1 items-center justify-around rounded-[30px] px-1.5', PHONE_GLASS)}>
+          {tabs.map((item) => (
+            <span key={item.key} aria-hidden className="bg-foreground/40 size-5" style={maskStyle(item.icon)} />
+          ))}
+          <span aria-hidden className="bg-foreground/40 size-5 rounded-[5px]" />
+        </div>
+        <span className={cn('flex size-[3.75rem] shrink-0 items-center justify-center rounded-full text-2xl font-light', PHONE_GLASS)}>+</span>
+      </div>
     </div>
   );
 }

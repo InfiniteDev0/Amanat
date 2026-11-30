@@ -152,8 +152,13 @@ export function NotificationsButton({ className }: { className?: string }) {
         className={cn(
           // A floating panel clear of the screen's edges, flat, a thin border.
           'bg-background border-border my-2 me-2 h-[calc(100svh-1rem)]! w-full gap-0 rounded-3xl border p-0 shadow-none sm:max-w-[26rem]!',
-          // Phones: the whole screen.
+          // Phones, as Manasik's: a whole page sliding in from the side, under the status bar.
+          // The sheet's own data-side width (3/4) beat a plain w-full, so the page showed beside it.
           'max-md:m-0 max-md:h-svh! max-md:max-w-none! max-md:rounded-none max-md:border-0 max-md:pt-[env(safe-area-inset-top)]',
+          'max-md:data-[side=left]:inset-y-0 max-md:data-[side=left]:w-full max-md:data-[side=right]:inset-y-0 max-md:data-[side=right]:w-full',
+          'max-md:duration-300 max-md:data-ending-style:opacity-100 max-md:data-starting-style:opacity-100',
+          'max-md:data-[side=right]:data-ending-style:translate-x-full max-md:data-[side=right]:data-starting-style:translate-x-full',
+          'max-md:data-[side=left]:data-ending-style:-translate-x-full max-md:data-[side=left]:data-starting-style:-translate-x-full',
         )}
       >
         <div className="flex items-center justify-between gap-4 px-5 pt-5 pb-3">

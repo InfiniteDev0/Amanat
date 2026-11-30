@@ -98,8 +98,11 @@ function RatesForm({ workspaceId, date, currencies, board, onDone }: Omit<RatesD
       <DialogTitle className="pe-10">{one ? t('titleOne', { currency: one }) : t('title')}</DialogTitle>
       <DialogDescription>{t('hint', { base })}</DialogDescription>
 
+      {/* A shop with one currency has nothing to rate: said, instead of an empty table. */}
+      {currencies.length === 0 ? <p className="bg-field text-muted-foreground mt-5 rounded-lg px-4 py-3 text-sm">{columns('onlyBase', { currency: base })}</p> : null}
+
       {/* 1 base = · Market (a guide) · Today's rate */}
-      <div className="text-muted-foreground mt-5 mb-2 grid grid-cols-[6rem_1fr_1fr] gap-2 px-1 text-xs">
+      <div className="text-muted-foreground mt-5 mb-2 grid data-[empty=true]:hidden grid-cols-[6rem_1fr_1fr] gap-2 px-1 text-xs" data-empty={currencies.length === 0}>
         <span dir="ltr" className="text-start">
           1 {base} =
         </span>
@@ -142,7 +145,7 @@ function RatesForm({ workspaceId, date, currencies, board, onDone }: Omit<RatesD
 
       <div className="flex items-center gap-3">
         <DialogClose render={<Button type="button" variant="ghost" className="h-11 rounded-xl px-5" />}>{t('cancel')}</DialogClose>
-        <Button type="submit" disabled={setRates.isPending} className="h-11 flex-1 rounded-xl font-semibold">
+        <Button type="submit" disabled={setRates.isPending || currencies.length === 0} className="h-11 flex-1 rounded-xl font-semibold">
           {t('save')}
         </Button>
       </div>
