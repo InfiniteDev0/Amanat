@@ -191,9 +191,17 @@ function Day() {
             className="hover:bg-foreground/5 focus-visible:ring-ring/30 -mx-1.5 rounded-lg px-1.5 text-start outline-none transition-colors focus-visible:ring-3"
           >
             <span className="block text-2xl font-semibold tracking-tight" aria-live="polite">
-              {/* Blue marks today; any other day is all grey. */}
-              <span className={isToday ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'}>{new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(shown)}</span>{' '}
-              <span className="text-muted-foreground">{new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(shown)}</span>
+              {/* Today (blue) and Yesterday by name alone; any other day by its date, all grey. */}
+              {isToday ? (
+                <span className="text-blue-600 dark:text-blue-400">{t('toToday')}</span>
+              ) : day === addDays(today, -1) ? (
+                <span className="text-foreground">{t('yesterday')}</span>
+              ) : (
+                <>
+                  <span className="text-muted-foreground">{new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(shown)}</span>{' '}
+                  <span className="text-muted-foreground">{new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(shown)}</span>
+                </>
+              )}
             </span>
           </button>
           <div className="flex items-center gap-1">

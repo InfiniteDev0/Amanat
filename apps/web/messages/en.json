@@ -896,7 +896,8 @@
     },
     "byShop": "Profit by shop",
     "together": "All ticked shops",
-    "toToday": "Today"
+    "toToday": "Today",
+    "yesterday": "Yesterday"
   },
   "account": {
     "cashUsd": "$ Cash",
@@ -1432,7 +1433,8 @@
     "today": "Today",
     "tickSound": "Tick sound",
     "cancel": "Cancel",
-    "done": "Done"
+    "done": "Done",
+    "yesterday": "Yesterday"
   },
   "activityLog": {
     "title": "Activity log",

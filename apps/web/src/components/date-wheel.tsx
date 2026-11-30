@@ -95,6 +95,10 @@ export function DateWheel({
   const months = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, m, 1))));
   const days = Array.from({ length: daysIn(picked.month, picked.year) }, (_, i) => String(i + 1));
   const at = new Date(Date.UTC(picked.year, picked.month, picked.day, 12));
+  // Today and yesterday are said by name alone (no Today button on today); any other day by its date.
+  const onToday_ = isoOf(picked) === latest;
+  const yesterday = isoOf(picked) === isoOf(partsOf(new Date(Date.parse(`${latest}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)));
+  const named = onToday_ ? t('today') : yesterday ? t('yesterday') : null;
 
   // A short month pulls the day back to its last (31 January → 28 February); a day to come, back to today.
   const go = (next: Parts) => {
@@ -115,7 +119,7 @@ export function DateWheel({
             'bg-popover text-popover-foreground ring-foreground/10 fixed start-1/2 top-1/2 z-[150] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-4 rounded-3xl px-5 py-4 shadow-xl outline-none ring-1 transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 rtl:translate-x-1/2',
             // Phones: a sheet from the bottom, the wheel across its width.
             PHONE_SHEET,
-            'max-md:start-0 max-md:px-4 max-md:pt-2',
+            'max-md:start-0 max-md:px-4 max-md:pt-2 max-md:pb-[calc(env(safe-area-inset-bottom)+1.75rem)]',
           )}
         >
           {/* No grab handle: Cancel and Done close it. */}
@@ -133,8 +137,14 @@ export function DateWheel({
               {t('cancel')}
             </button>
             <Dialog.Title className="text-muted-foreground text-sm font-normal max-md:text-center">
-              {new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(at)}{' '}
-              <span className="text-foreground font-medium tabular-nums">{new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)}</span>
+              {named ? (
+                <span className="text-foreground font-medium">{named}</span>
+              ) : (
+                <>
+                  {new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(at)}{' '}
+                  <span className="text-foreground font-medium tabular-nums">{new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)}</span>
+                </>
+              )}
             </Dialog.Title>
             <button
               type="button"
@@ -176,9 +186,9 @@ export function DateWheel({
               aria-label={t('year')}
             />
           </div>
-          {/* Today on the left (back to today), the tick sound switch on the right. */}
-          <div className="flex w-full items-center justify-between gap-3">
-            {onToday ? (
+          {/* Today on the left (back to today), the tick sound switch on the right; on today, the switch alone in the middle. */}
+          <div className={cn("flex w-full items-center gap-3", onToday && !onToday_ ? "justify-between" : "justify-center")}>
+            {onToday && !onToday_ ? (
               <button
                 type="button"
                 onClick={() => {
@@ -189,9 +199,7 @@ export function DateWheel({
               >
                 {t('today')}
               </button>
-            ) : (
-              <span />
-            )}
+            ) : null}
             <button type="button" role="switch" aria-checked={sound} onClick={() => setSound(!sound)} className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm transition-colors">
               {t('tickSound')}
               <span className={cn('relative h-5 w-9 rounded-full transition-colors', sound ? 'bg-foreground' : 'bg-foreground/20')}>

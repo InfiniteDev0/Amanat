@@ -896,7 +896,8 @@
     },
     "byShop": "الربح حسب المحل",
     "together": "كل المحلات المختارة",
-    "toToday": "اليوم"
+    "toToday": "اليوم",
+    "yesterday": "أمس"
   },
   "account": {
     "cashUsd": "$ نقد",
@@ -1432,7 +1433,8 @@
     "today": "اليوم",
     "tickSound": "صوت النقر",
     "cancel": "إلغاء",
-    "done": "تم"
+    "done": "تم",
+    "yesterday": "أمس"
   },
   "activityLog": {
     "title": "سجل النشاط",

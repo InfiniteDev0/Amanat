@@ -896,7 +896,8 @@
     },
     "byShop": "Faa'iidada dukaan kasta",
     "together": "Dukaamada la doortay",
-    "toToday": "Maanta"
+    "toToday": "Maanta",
+    "yesterday": "Shalay"
   },
   "account": {
     "cashUsd": "$ Kaash",
@@ -1432,7 +1433,8 @@
     "today": "Maanta",
     "tickSound": "Codka taagga",
     "cancel": "Jooji",
-    "done": "Dhammaad"
+    "done": "Dhammaad",
+    "yesterday": "Shalay"
   },
   "activityLog": {
     "title": "Diiwaanka hawlaha",
