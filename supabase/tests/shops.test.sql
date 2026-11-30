@@ -79,10 +79,11 @@ select results_eq(
   'the star moves: Garissa is main, Eastleigh isn''t'
 );
 
+-- (The main shop can be deleted since 20261130100000: shop_lifecycle.test.sql.)
 select throws_ok(
-  $$ select delete_shop((select id from ids where name = 'garissa')) $$,
-  'P0001', null,
-  'the main shop can''t be deleted'
+  $$ select delete_shop('00000000-0000-0000-0000-00000000dead') $$,
+  '42501', null,
+  'a shop that isn''t yours (or doesn''t exist) can''t be deleted'
 );
 
 select throws_ok(

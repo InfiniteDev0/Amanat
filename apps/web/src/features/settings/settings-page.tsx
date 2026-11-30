@@ -1,12 +1,13 @@
 'use client';
 
-import { type Account, addDays, fromMinor, LANGUAGES, parseAmount } from '@sarrif/core';
+import { type Account, addDays, type CurrencyCode, fromMinor, LANGUAGES, parseAmount, suggestedAccounts } from '@sarrif/core';
 import { gooeyToast } from 'goey-toast';
-import { ChevronRightIcon, LogOutIcon, PaletteIcon, StoreIcon, Trash2Icon, TrendingUpIcon, UserRoundIcon, UsersIcon, WalletIcon } from 'lucide-react';
+import { CheckIcon, ChevronRightIcon, CoinsIcon, LogOutIcon, PaletteIcon, StoreIcon, Trash2Icon, TrendingUpIcon, UserRoundIcon, UsersIcon, WalletIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
+import { CurrencyField } from '@/components/currency-field';
 import { Flag } from '@/components/flag';
 import { Photo } from '@/components/layout/user-menu';
 import { PhonePage } from '@/components/mobile/phone-page';
@@ -22,7 +23,8 @@ import { useRatesForDays } from '@/features/rates/queries';
 import { isTheme } from '@/features/theme/theme';
 import { useTheme } from '@/features/theme/use-theme';
 import { useShopDay } from '@/features/workspaces/shop-day';
-import { useUpdateWorkspace } from '@/features/workspaces/queries';
+import { useSetCurrencies, useUpdateWorkspace } from '@/features/workspaces/queries';
+import { useAccountName } from '@/features/onboarding/use-account-name';
 import { PeopleDialog } from '@/features/team/people-dialog';
 import { Link } from '@/i18n/navigation';
 import { usePhone } from '@/lib/use-phone';
@@ -231,6 +233,96 @@ function RatesTab() {
   );
 }
 
+/**
+ * The currencies the business trades, and the one it counts in (every shop).
+ * Adding one gives every shop its accounts (as setup suggests them: $ Cash and
+ * Sallam, KSh Cash and M-Pesa, Cash for any other), said before saving;
+ * dropping one archives its accounts, records and all.
+ */
+function CurrenciesTab() {
+  const t = useTranslations('settings.currencies');
+  const tBase = useTranslations('onboarding.currencies');
+  const tSettings = useTranslations('settings');
+  const message = useMessage();
+  const accountName = useAccountName();
+  const { workspace, can } = useWorkspace();
+  const save = useSetCurrencies();
+  const owner = can('manage_shop');
+  const [currencies, setCurrencies] = useState<CurrencyCode[]>(workspace.currencies);
+  const [base, setBase] = useState<CurrencyCode>(workspace.baseCurrency);
+  const added = currencies.filter((code) => !workspace.currencies.includes(code));
+  const dropped = workspace.currencies.filter((code) => !currencies.includes(code));
+  const newAccounts = suggestedAccounts(added).map((s) => ({ name: accountName({ ...s, name: null }), type: s.type, currency: s.currency, provider: s.provider }));
+  const changed = added.length > 0 || dropped.length > 0 || base !== workspace.baseCurrency;
+  const ready = owner && changed && currencies.length > 0 && currencies.includes(base) && !save.isPending;
+
+  const pick = (next: CurrencyCode[]) => {
+    setCurrencies(next);
+    // The base has to stay traded: else the first one left.
+    if (!next.includes(base) && next[0]) setBase(next[0]);
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!ready) return;
+    save.mutateAsync({ baseCurrency: base, currencies, newAccounts }).then(
+      () => gooeyToast.success(t('saved')),
+      (error) => gooeyToast.error(message(formErrorKey(error))),
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="flex max-w-xl flex-col gap-6">
+      <div>
+        <p className="text-sm font-medium">{t('traded')}</p>
+        <p className="text-muted-foreground mt-0.5 mb-3 text-xs">{t('tradedHint')}</p>
+        <CurrencyField value={currencies} onChange={pick} error={null} />
+      </div>
+
+      {currencies.length > 0 ? (
+        <div>
+          <p className="text-sm font-medium">{tBase('base')}</p>
+          <p className="text-muted-foreground mt-0.5 mb-3 text-xs leading-relaxed">{tBase('baseHint')}</p>
+          <div role="radiogroup" aria-label={tBase('base')} className="flex flex-wrap gap-2">
+            {currencies.map((code) => (
+              <button
+                key={code}
+                type="button"
+                role="radio"
+                aria-checked={base === code}
+                disabled={!owner}
+                onClick={() => setBase(code)}
+                className={cn('flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition-colors', base === code ? 'bg-primary text-primary-foreground' : 'bg-field hover:bg-field-focus')}
+              >
+                <Flag code={currencyFlag(code)} />
+                {code}
+                {base === code ? <CheckIcon className="size-4" /> : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* What saving does, said before it's done. */}
+      {added.length > 0 ? (
+        <p className="bg-field rounded-lg px-4 py-3 text-sm">{t('willAdd', { accounts: newAccounts.map((a) => a.name).join(', ') })}</p>
+      ) : null}
+      {dropped.length > 0 ? (
+        <p className="rounded-lg bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">{t('willArchive', { currencies: dropped.join(', ') })}</p>
+      ) : null}
+
+      <div className="border-foreground/8 flex justify-end border-t pt-5">
+        {owner ? (
+          <Button type="submit" disabled={!ready} className="h-10 rounded-lg px-5 font-semibold">
+            {save.isPending ? t('saving') : t('save')}
+          </Button>
+        ) : (
+          <p className="text-muted-foreground text-sm">{tSettings('ownersOnly')}</p>
+        )}
+      </div>
+    </form>
+  );
+}
+
 /** How the app looks for you: theme and language. */
 function AppearanceTab() {
   const t = useTranslations();
@@ -300,7 +392,7 @@ function AccountTab() {
   );
 }
 
-const TABS = ['shop', 'accounts', 'rates', 'appearance', 'account'] as const;
+const TABS = ['shop', 'currencies', 'accounts', 'rates', 'appearance', 'account'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -341,6 +433,7 @@ export function SettingsPage() {
 
       <div role="tabpanel" className="scrollbar-pill min-h-0 flex-1 overflow-y-auto overscroll-contain py-6 pe-5 pb-10">
         {tab === 'shop' ? <ShopTab key={workspace.id} /> : null}
+        {tab === 'currencies' ? <CurrenciesTab key={workspace.id} /> : null}
         {tab === 'accounts' ? <AccountsTab /> : null}
         {tab === 'rates' ? <RatesTab /> : null}
         {tab === 'appearance' ? <AppearanceTab /> : null}
@@ -354,6 +447,7 @@ export function SettingsPage() {
 
 const SECTION_ICONS: Record<Tab, ReactNode> = {
   shop: <StoreIcon />,
+  currencies: <CoinsIcon />,
   accounts: <WalletIcon />,
   rates: <TrendingUpIcon />,
   appearance: <PaletteIcon />,
@@ -414,7 +508,7 @@ function PhoneSettings() {
 
       <section className="flex flex-col">
         <h2 className="mb-1 text-[15px] font-semibold">{t('settings.phone.thisShop')}</h2>
-        {(['shop', 'accounts', 'rates'] as const).map((id) => (
+        {(['shop', 'currencies', 'accounts', 'rates'] as const).map((id) => (
           <SettingsRow key={id} icon={SECTION_ICONS[id]} label={t(`settings.tabs.${id}`)} onClick={() => show(id)} />
         ))}
       </section>
@@ -436,6 +530,7 @@ function PhoneSettings() {
 
       <PhonePage open={open !== null} onBack={() => setOpen(null)} backLabel={t('settings.title')} title={t(`settings.tabs.${shown}`)}>
         {shown === 'shop' ? <ShopTab key={workspace.id} /> : null}
+        {shown === 'currencies' ? <CurrenciesTab key={workspace.id} /> : null}
         {shown === 'accounts' ? <AccountsTab /> : null}
         {shown === 'rates' ? <RatesTab /> : null}
         {shown === 'appearance' ? <AppearanceTab /> : null}

@@ -224,6 +224,33 @@ export const createShopSchema = z.object({
   accounts: z.array(createAccountSchema).min(1, 'validation.accounts').max(50),
 });
 
+/**
+ * The currencies the business trades (Settings): the one it counts in, every
+ * one it trades, and the accounts each shop gets for the ones just added.
+ */
+export const setCurrenciesSchema = z
+  .object({
+    baseCurrency: currency,
+    currencies: z
+      .array(currency)
+      .min(1, 'validation.currencies')
+      .max(30, 'validation.currencies')
+      .refine((list) => new Set(list).size === list.length, 'validation.currencies'),
+    newAccounts: z
+      .array(
+        z.object({
+          name,
+          type: z.enum(ACCOUNT_TYPES),
+          currency,
+          provider: z.string().trim().max(60).nullish().transform((value) => value || null),
+        }),
+      )
+      .max(60)
+      .default([]),
+  })
+  .refine((value) => value.currencies.includes(value.baseCurrency), { message: 'validation.baseNotTraded', path: ['baseCurrency'] })
+  .refine((value) => value.newAccounts.every((account) => value.currencies.includes(account.currency)), { message: 'validation.currencies', path: ['newAccounts'] });
+
 export const createClientSchema = z.object({
   name,
   phone: phoneSchema.nullish().transform((value) => value || null),
@@ -394,6 +421,7 @@ export type CloseDayInput = z.input<typeof closeDaySchema>;
 export type ReopenDayInput = z.input<typeof reopenDaySchema>;
 export type InviteInput = z.input<typeof inviteSchema>;
 export type UpdateWorkspaceInput = z.input<typeof updateWorkspaceSchema>;
+export type SetCurrenciesInput = z.input<typeof setCurrenciesSchema>;
 export type CreateDebtInput = z.input<typeof createDebtSchema>;
 export type CreateDebtPaymentInput = z.input<typeof createDebtPaymentSchema>;
 export type CreateTransferInput = z.input<typeof createTransferSchema>;

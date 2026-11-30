@@ -49,6 +49,7 @@ import type {
   ReopenDayInput,
   InviteInput,
   UpdateWorkspaceInput,
+  SetCurrenciesInput,
 } from './schemas';
 import type { ClosingLine } from './closing';
 import type { RateBoard } from './rates';
@@ -292,8 +293,17 @@ export interface SarrifApi {
     createShop(input: CreateShopInput): Promise<Workspace>;
     /** Makes this shop the main one (★); the old main becomes an ordinary shop. One transaction. */
     setMain(workspaceId: Id): Promise<void>;
-    /** Deletes a shop that isn't the main one (set another as main first). */
+    /**
+     * Deletes a shop. The main one hands "main" to the next shop; the only one
+     * takes the whole business with it, and setup opens again.
+     */
     remove(workspaceId: Id): Promise<void>;
+    /**
+     * Owners: the currencies the business trades and the one it counts in. A
+     * new currency's accounts go into every shop; one no longer traded has its
+     * accounts archived (kept), and they come back if it's traded again.
+     */
+    setCurrencies(input: SetCurrenciesInput): Promise<void>;
   };
 
   accounts: {

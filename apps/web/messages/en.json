@@ -561,7 +561,12 @@
     },
     "goToShop": "Go to {shop}",
     "previousShop": "Previous shop",
-    "nextShop": "Next shop"
+    "nextShop": "Next shop",
+    "deleteMainBody": "Its accounts and records go with it. {heir} becomes your main shop.",
+    "deleteLastTitle": "Delete your business?",
+    "deleteLastBody": "This is your only shop: deleting it deletes the whole business, every account, rate, exchange and amanat, and setup starts again. It can’t be undone.",
+    "deleteLastType": "Type {shop} to confirm",
+    "deletedLast": "Deleted. Set up your business again."
   },
   "rates": {
     "title": "Today's rates",
@@ -1162,7 +1167,8 @@
       "accounts": "Accounts",
       "rates": "Rates",
       "appearance": "Appearance",
-      "account": "Account"
+      "account": "Account",
+      "currencies": "Currencies"
     },
     "nameHint": "What your staff and the shop list show.",
     "locationHint": "The street or area.",
@@ -1175,6 +1181,15 @@
     "phone": {
       "thisShop": "This shop",
       "general": "General"
+    },
+    "currencies": {
+      "traded": "Currencies you trade",
+      "tradedHint": "Every shop of the business trades these. Add one, or take one away.",
+      "willAdd": "Saving gives every shop: {accounts}.",
+      "willArchive": "{currencies}: their accounts are archived. Nothing is deleted, and they come back if you trade it again.",
+      "save": "Save currencies",
+      "saving": "Saving…",
+      "saved": "Currencies saved"
     }
   },
   "search": {

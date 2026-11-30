@@ -561,7 +561,12 @@
     },
     "goToShop": "U gudub {shop}",
     "previousShop": "Dukaankii hore",
-    "nextShop": "Dukaanka xiga"
+    "nextShop": "Dukaanka xiga",
+    "deleteMainBody": "Koontooyinkiisa iyo diiwaannadiisu way la tagayaan. {heir} ayaa noqonaya dukaankaaga ugu weyn.",
+    "deleteLastTitle": "Ma tirtirtaa ganacsigaaga?",
+    "deleteLastBody": "Kani waa dukaankaaga kaliya: tirtiriddiisu waxay tirtiraysaa ganacsiga oo dhan, koontooyin, sicirro, sarifyo iyo amaano, diyaarintuna dib ayey u bilaabanaysaa. Dib looma celin karo.",
+    "deleteLastType": "Qor {shop} si aad u xaqiijiso",
+    "deletedLast": "Waa la tirtiray. Mar kale diyaari ganacsigaaga."
   },
   "rates": {
     "title": "Sicirrada maanta",
@@ -1162,7 +1167,8 @@
       "accounts": "Xisaabaadka",
       "rates": "Sicirrada",
       "appearance": "Muuqaalka",
-      "account": "Akoonka"
+      "account": "Akoonka",
+      "currencies": "Lacagaha"
     },
     "nameHint": "Waxa shaqaalahaaga iyo liiska dukaannadu muujiyaan.",
     "locationHint": "Waddada ama aagga.",
@@ -1175,6 +1181,15 @@
     "phone": {
       "thisShop": "Dukaankan",
       "general": "Guud"
+    },
+    "currencies": {
+      "traded": "Lacagaha aad ka ganacsato",
+      "tradedHint": "Dukaan kasta oo ganacsiga ka mid ah ayaa ka ganacsada. Ku dar mid, ama ka saar.",
+      "willAdd": "Kaydintu dukaan kasta waxay siinaysaa: {accounts}.",
+      "willArchive": "{currencies}: koontooyinkooda waa la kaydinayaa. Waxba lama tirtirayo, way soo laabanayaan haddii aad mar kale ka ganacsato.",
+      "save": "Kaydi lacagaha",
+      "saving": "Waa la kaydinayaa…",
+      "saved": "Lacagaha waa la kaydiyey"
     }
   },
   "search": {

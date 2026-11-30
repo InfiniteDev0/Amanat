@@ -10,6 +10,7 @@ import {
   midRate,
   type SarrifApi,
   setRatesSchema,
+  setCurrenciesSchema,
   updateAccountSchema,
   updateWorkspaceSchema,
   type User,
@@ -301,6 +302,18 @@ export function supabaseShops(auth: SarrifApi['auth']): Pick<SarrifApi, 'onboard
       async setMain(shopId) {
         const { error } = await withTimeout(supabase().rpc('set_main_shop', { shop: shopId }));
         if (error) throw databaseError(error, 'setMainShop');
+      },
+
+      async setCurrencies(input) {
+        const { baseCurrency, currencies, newAccounts } = parse(setCurrenciesSchema, input);
+        const { error } = await withTimeout(
+          supabase().rpc('set_currencies', {
+            base: baseCurrency,
+            traded: currencies,
+            new_accounts: newAccounts.map((account) => ({ name: account.name, type: account.type, currency: account.currency, provider: account.provider })),
+          }),
+        );
+        if (error) throw databaseError(error, 'setCurrencies');
       },
 
       async remove(shopId) {

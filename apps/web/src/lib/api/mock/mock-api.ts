@@ -48,6 +48,7 @@ import {
   rateBoard,
   type SarrifApi,
   setRatesSchema,
+  setCurrenciesSchema,
   toMinor,
   type User,
   type Workspace,
@@ -844,6 +845,29 @@ export const mockApi: SarrifApi = {
       await latency();
       const { db, user, workspace } = access(getDb(), workspaceId, 'manage_shop');
       for (const shop of ownedShops(db, user.id)) shop.isMain = shop.id === workspace.id;
+      saveDb();
+    },
+
+    async setCurrencies(input) {
+      await latency();
+      const db = getDb();
+      const user = signedIn(db);
+      const data = parse(setCurrenciesSchema, input);
+      // The demo's "business": every shop this person owns.
+      const owned = db.workspaces.filter((workspace) => workspace.status !== 'archived' && db.members.some((m) => m.workspaceId === workspace.id && m.userId === user.id && m.role === 'owner'));
+      for (const workspace of owned) {
+        const before = workspace.currencies;
+        workspace.baseCurrency = data.baseCurrency;
+        workspace.currencies = data.currencies;
+        for (const account of data.newAccounts) {
+          const has = db.accounts.some((a) => a.workspaceId === workspace.id && a.currency === account.currency && a.type === account.type && (a.provider ?? null) === account.provider);
+          if (!has) db.accounts.push({ id: newId(), workspaceId: workspace.id, ...account, openingBalance: 0, minimumBalance: null, archived: false, createdAt: nowIso() });
+        }
+        for (const a of db.accounts.filter((each) => each.workspaceId === workspace.id)) {
+          if (!data.currencies.includes(a.currency)) a.archived = true;
+          else if (a.archived && !before.includes(a.currency)) a.archived = false;
+        }
+      }
       saveDb();
     },
 

@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAccountLabel } from '@/features/accounts/account-label';
-import { useRemoveShop, useSetMainShop } from '@/features/workspaces/queries';
+import { useMyWorkspaces, useRemoveShop, useSetMainShop } from '@/features/workspaces/queries';
 import { currencyFlag } from '@/lib/currency-flag';
 import { Link } from '@/i18n/navigation';
 import { directionOf } from '@/i18n/routing';
@@ -281,8 +281,7 @@ function ShopTotals({ shopId, hidden }: { shopId: string; hidden: boolean }) {
 
 function ShopCardMenu({ shop, onSetMain, onDelete }: { shop: Workspace; onSetMain: () => void; onDelete: () => void }) {
   const t = useTranslations('home');
-  // The main shop has nothing to offer: it's already main, and it can't be deleted.
-  if (shop.isMain) return null;
+  // The main shop: no "Set as main", but it can be deleted (the next shop takes over; the last starts over).
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -292,10 +291,12 @@ function ShopCardMenu({ shop, onSetMain, onDelete }: { shop: Workspace; onSetMai
         <EllipsisIcon className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 rounded-xl border dark:bg-black">
-        <DropdownMenuItem className="h-9 gap-2.5" onClick={onSetMain}>
-          <StarIcon />
-          {t('setMain')}
-        </DropdownMenuItem>
+        {shop.isMain ? null : (
+          <DropdownMenuItem className="h-9 gap-2.5" onClick={onSetMain}>
+            <StarIcon />
+            {t('setMain')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem className="text-destructive h-9 gap-2.5 [&_svg]:text-destructive" onClick={onDelete}>
           <Trash2Icon />
           {t('deleteShop')}
@@ -305,21 +306,37 @@ function ShopCardMenu({ shop, onSetMain, onDelete }: { shop: Workspace; onSetMai
   );
 }
 
-/** "Make Garissa your main shop?" or "Delete Garissa?", then the change. */
+/**
+ * "Make Garissa your main shop?" or "Delete Garissa?", then the change. Deleting
+ * the main shop says which takes over; deleting the only one says it takes the
+ * whole business with it and starts setup again, and asks for the shop's name
+ * typed before it will.
+ */
 function ConfirmShopChange({ asking, main, onClose }: { asking: { kind: 'main' | 'delete'; shop: Workspace } | null; main: Workspace; onClose: () => void }) {
   const t = useTranslations('home');
   const message = useMessage();
   const setMain = useSetMainShop();
   const remove = useRemoveShop();
+  const all = useMyWorkspaces().data ?? [];
   const shop = asking?.shop;
+  const others = all.filter((m) => m.workspace.id !== shop?.id).sort((a, b) => a.workspace.createdAt.localeCompare(b.workspace.createdAt));
+  const last = asking?.kind === 'delete' && others.length === 0;
+  const heir = shop?.isMain ? others[0]?.workspace : undefined;
+  const [typed, setTyped] = useState('');
+  const [askedFor, setAskedFor] = useState(shop?.id);
+  if (askedFor !== shop?.id) {
+    setAskedFor(shop?.id);
+    setTyped('');
+  }
+  const blocked = last && typed.trim() !== shop?.name.trim();
 
   const confirm = () => {
-    if (!asking || !shop) return;
+    if (!asking || !shop || blocked) return;
     onClose();
     const work = asking.kind === 'main' ? setMain.mutateAsync(shop.id) : remove.mutateAsync(shop.id);
     promiseToast(work, {
       loading: t('saving'),
-      success: () => (asking.kind === 'main' ? t('mainSaved', { shop: shop.name }) : t('deleted', { shop: shop.name })),
+      success: () => (asking.kind === 'main' ? t('mainSaved', { shop: shop.name }) : last ? t('deletedLast') : t('deleted', { shop: shop.name })),
       error: (error) => message(errorKey(error)),
     }).catch(() => undefined);
   };
@@ -330,14 +347,28 @@ function ConfirmShopChange({ asking, main, onClose }: { asking: { kind: 'main' |
         {shop && asking ? (
           <>
             <DialogHeader>
-              <DialogTitle>{asking.kind === 'main' ? t('setMainTitle', { shop: shop.name }) : t('deleteTitle', { shop: shop.name })}</DialogTitle>
-              <DialogDescription>{asking.kind === 'main' ? t('setMainBody', { old: main.name }) : t('deleteBody')}</DialogDescription>
+              <DialogTitle>{asking.kind === 'main' ? t('setMainTitle', { shop: shop.name }) : last ? t('deleteLastTitle') : t('deleteTitle', { shop: shop.name })}</DialogTitle>
+              <DialogDescription>
+                {asking.kind === 'main' ? t('setMainBody', { old: main.name }) : last ? t('deleteLastBody') : heir ? t('deleteMainBody', { heir: heir.name }) : t('deleteBody')}
+              </DialogDescription>
             </DialogHeader>
+            {/* The only shop: its name typed, before the whole business goes. */}
+            {last ? (
+              <label className="mt-3 flex flex-col gap-2 text-sm">
+                <span className="text-muted-foreground">{t('deleteLastType', { shop: shop.name })}</span>
+                <input
+                  value={typed}
+                  onChange={(event) => setTyped(event.target.value)}
+                  autoComplete="off"
+                  className="bg-field focus-visible:bg-field-focus h-11 rounded-xl px-3 text-base outline-none"
+                />
+              </label>
+            ) : null}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={onClose} className="h-11 rounded-xl">
                 {t('newShop.cancel')}
               </Button>
-              <Button type="button" variant={asking.kind === 'delete' ? 'destructive' : 'default'} onClick={confirm} className="h-11 rounded-xl font-semibold">
+              <Button type="button" variant={asking.kind === 'delete' ? 'destructive' : 'default'} onClick={confirm} disabled={blocked} className="h-11 rounded-xl font-semibold">
                 {asking.kind === 'main' ? t('setMain') : t('deleteShop')}
               </Button>
             </DialogFooter>

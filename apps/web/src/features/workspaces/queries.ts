@@ -1,6 +1,6 @@
 'use client';
 
-import type { CreateShopInput, CreateWorkspaceInput, UpdateWorkspaceInput } from '@sarrif/core';
+import type { CreateShopInput, CreateWorkspaceInput, SetCurrenciesInput, UpdateWorkspaceInput } from '@sarrif/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
@@ -44,6 +44,15 @@ export function useRemoveShop() {
   return useMutation({
     mutationFn: (workspaceId: string) => api.workspaces.remove(workspaceId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.workspaces }),
+  });
+}
+
+/** Owners: the currencies the business trades. Every shop's accounts, rates and figures follow, so everything refreshes. */
+export function useSetCurrencies() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SetCurrenciesInput) => api.workspaces.setCurrencies(input),
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 
