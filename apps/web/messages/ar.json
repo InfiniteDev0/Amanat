@@ -1430,7 +1430,9 @@
     "day": "اليوم",
     "year": "السنة",
     "today": "اليوم",
-    "tickSound": "صوت النقر"
+    "tickSound": "صوت النقر",
+    "cancel": "إلغاء",
+    "done": "تم"
   },
   "activityLog": {
     "title": "سجل النشاط",

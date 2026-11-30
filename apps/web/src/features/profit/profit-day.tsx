@@ -1,10 +1,10 @@
 'use client';
 
-import { dealSection } from '@sarrif/core';
+import { addDays, dealSection } from '@sarrif/core';
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, FileDownIcon, SheetIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, Suspense, type TouchEvent as ReactTouchEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { DateWheel } from '@/components/date-wheel';
 import { ShopBadge } from '@/components/shop-badge';
@@ -14,6 +14,7 @@ import { useMyWorkspaces } from '@/features/workspaces/queries';
 import { inScope, useShopScope } from '@/features/workspaces/shop-scope';
 import { useShopDay } from '@/features/workspaces/shop-day';
 import { useWorkspace } from '@/features/workspaces/workspace-context';
+import { usePhone } from '@/lib/use-phone';
 import { cn } from '@/lib/utils';
 
 import { gooeyToast } from 'goey-toast';
@@ -111,17 +112,21 @@ function Day() {
     document.body.style.userSelect = 'none';
   };
 
-  // A swipe sideways changes the day, as a phone's calendar does: left for the
-  // next day, right for the one before (the other way round in Arabic). The new
-  // day slides in from the side it was swiped towards.
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  // Phones: the days side by side, swiped one a screen and snapping, as
+  // Milo's Tasks (PhoneDays, below). The arrows scroll it too.
+  const phone = usePhone();
+  const pager = useRef<Pager | null>(null);
+  // Computers (and Today): the new day slides in from the side it came from.
+  // const swipe = useRef<{ x: number; y: number } | null>(null);
   const [slide, setSlide] = useState(0);
   const goPrevious = () => {
+    if (phone && pager.current) return pager.current.go(-1);
     setSlide(-1);
     previous();
   };
   const goNext = () => {
     if (isToday) return;
+    if (phone && pager.current) return pager.current.go(1);
     setSlide(1);
     next();
   };
@@ -129,6 +134,7 @@ function Day() {
     setSlide(1);
     setDay(today);
   };
+  /* Swipe detected on lift: replaced by PhoneDays, whose day follows the finger.
   const onTouchStart = (event: ReactTouchEvent) => {
     const touch = event.touches[0];
     // Not from something that scrolls sideways itself (the shop boxes) or a field.
@@ -147,6 +153,7 @@ function Day() {
     if (forward) goNext();
     else goPrevious();
   };
+  */
 
   const [exchanging, setExchanging] = useState(false);
   const take = useDealExport(shopNames);
@@ -172,7 +179,7 @@ function Day() {
   };
 
   return (
-    <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="mx-auto flex h-full min-h-0 w-full max-w-[96rem] flex-1 flex-col px-4 py-6 lg:overflow-hidden lg:px-6 lg:pb-0">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[96rem] flex-1 flex-col px-4 py-6 lg:overflow-hidden lg:px-6 lg:pb-0">
       {/* The day and its arrows; across from it All | Exchange | Sallam; a line under them. */}
       <div className="flex shrink-0 flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 dark:border-neutral-800">
         <div className="flex items-center gap-2 max-sm:justify-between">
@@ -282,6 +289,18 @@ function Day() {
         </div>
       ) : null}
 
+      {phone ? (
+        <PhoneDays
+          pagerRef={pager}
+          day={day}
+          today={today}
+          shops={shops}
+          view={view}
+          shopNames={shopNames}
+          onSettle={setDay}
+          onAddExchange={() => setExchanging(true)}
+        />
+      ) : (
       <motion.div
         key={day}
         initial={slide === 0 ? false : { opacity: 0, x: (rtl ? -1 : 1) * slide * 48 }}
@@ -326,6 +345,122 @@ function Day() {
         <div className="flex min-h-0 flex-1 flex-col pt-4">{view === 'exchange' ? column(t('exchange'), exchange) : column(t('sallam'), sallam)}</div>
       )}
       </motion.div>
+      )}
+    </div>
+  );
+}
+
+/* ── Phones: the days side by side ───────────────────────────────────── */
+
+/** What the header's arrows ask the pager: scroll a day back (-1) or on (1). */
+interface Pager {
+  go: (by: -1 | 1) => void;
+}
+
+/** One day's deals, as the page shows them (All: Exchange over Sallam), each day reading its own. */
+function DayPane({ day, today, shops, view, shopNames, onAddExchange }: { day: string; today: string; shops: { id: string; name: string }[]; view: View; shopNames: string | undefined; onAddExchange: () => void }) {
+  const t = useTranslations('profit');
+  const locale = useLocale();
+  const isToday = day === today;
+  const loaded = useDealsOfShops(shops, isToday ? undefined : day);
+  const rows: ShopDealRow[] = loaded ?? [];
+  const dayName = isToday ? t('card.today') : new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
+  const card = (kind: 'exchange' | 'sallam') => (
+    <DealsCard
+      title={t(kind)}
+      scope={dayName}
+      sub={kind === 'exchange' ? t('card.exchangeSub', { day: dayName }) : t('card.sallamSub', { day: dayName })}
+      rows={rows.filter((row) => dealSection(row.deal) === kind)}
+      loading={!loaded}
+      addLabel={kind === 'exchange' ? t('card.addExchange') : t('card.addSallam')}
+      onAdd={() => (kind === 'exchange' ? onAddExchange() : gooeyToast.info(t('card.sallamSoon')))}
+      empty={kind === 'exchange' ? t('card.noExchange') : t('card.noSallam')}
+      shops={shopNames}
+    />
+  );
+  return (
+    <div className="flex flex-col gap-6 pt-4">
+      {view !== 'sallam' ? card('exchange') : null}
+      {view !== 'exchange' ? card('sallam') : null}
+    </div>
+  );
+}
+
+/**
+ * The days on a phone, as Milo's Tasks: the day before, the day, and the
+ * day after (none after today) side by side in one row that scrolls
+ * sideways and snaps a day to a screen. The neighbouring day follows the
+ * finger as you drag; once the row comes to rest on it, it's the day, and
+ * the row quietly re-centres on it. The arrows scroll it the same way.
+ */
+function PhoneDays({
+  pagerRef,
+  day,
+  today,
+  shops,
+  view,
+  shopNames,
+  onSettle,
+  onAddExchange,
+}: {
+  pagerRef: RefObject<Pager | null>;
+  day: string;
+  today: string;
+  shops: { id: string; name: string }[];
+  view: View;
+  shopNames: string | undefined;
+  onSettle: (day: string) => void;
+  onAddExchange: () => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const days = [addDays(day, -1), day, ...(day < today ? [addDays(day, 1)] : [])];
+
+  // The pane showing a given day.
+  const paneOf = (date: string) => row.current?.querySelector<HTMLElement>(`[data-day="${date}"]`) ?? null;
+  // Each new day: the row sits on it, without a scroll anyone sees.
+  useLayoutEffect(() => {
+    paneOf(day)?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'instant' });
+  }, [day]);
+
+  // The arrows: a smooth scroll to the next pane; settling does the rest.
+  useEffect(() => {
+    pagerRef.current = {
+      go: (by) => paneOf(addDays(day, by))?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' }),
+    };
+    return () => {
+      pagerRef.current = null;
+    };
+  }, [day, pagerRef]);
+
+  // Once the row is at rest, the pane lined up with it is the day.
+  useEffect(() => {
+    const element = row.current;
+    if (!element) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      const left = element.getBoundingClientRect().left;
+      const pane = [...element.querySelectorAll<HTMLElement>('[data-day]')].find((each) => Math.abs(each.getBoundingClientRect().left - left) < 4);
+      const date = pane?.dataset.day;
+      if (date && date !== day) onSettle(date);
+    };
+    const onScroll = () => {
+      clearTimeout(timer);
+      timer = setTimeout(settle, 120);
+    };
+    element.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      element.removeEventListener('scroll', onScroll);
+    };
+  }, [day, onSettle]);
+
+  return (
+    <div ref={row} className="scrollbar-none -mx-4 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain">
+      {days.map((date) => (
+        <div key={date} data-day={date} className="w-full shrink-0 snap-start snap-always px-4">
+          <DayPane day={date} today={today} shops={shops} view={view} shopNames={shopNames} onAddExchange={onAddExchange} />
+        </div>
+      ))}
     </div>
   );
 }

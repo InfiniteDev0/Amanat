@@ -51,15 +51,16 @@ export function HomePage() {
         ) : null}
         <div className="flex w-full flex-col gap-8 px-6 pt-10 pb-16 max-md:gap-6 max-md:px-4 max-md:pt-4 max-md:pb-6">
           {/* The greeting in the middle; at the end, today's rate (tap it to change it). */}
-          {/* Phones: no greeting (it's for screen readers only there), today's rate at the end of the row. */}
-          <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 max-md:flex max-md:justify-end">
+          {/* Phones: no greeting (it's for screen readers only there), today's rate in the middle of the row (the user, 2026-11-30). */}
+          <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 max-md:flex max-md:justify-center">
             <span className="max-md:hidden" />
             <Greeting />
-            <span className="flex justify-end max-md:ms-auto">
+            <span className="flex justify-end max-md:justify-center">
               {onScreen ? (
                 <ShopContext membership={onScreen}>
                   <Suspense fallback={null}>
-                    <RateChip onlyWhenSet />
+                    {/* Always: "Today's rate 129", or "Set today's rate" when it isn't (the user, 2026-11-30). */}
+                    <RateChip />
                   </Suspense>
                 </ShopContext>
               ) : null}

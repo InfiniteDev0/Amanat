@@ -21,10 +21,14 @@ export function RateChip({ onlyWhenSet = false }: { /** Hidden while the rate is
   const t = useTranslations('rates');
   const { workspace, can } = useWorkspace();
   const { today } = useShopDay();
-  const summary = useDaySummary(workspace.id).data;
+  const day = useDaySummary(workspace.id);
+  const summary = day.data;
   const [open, setOpen] = useState(false);
-  if (!summary) return null;
-  const rate = summary.board.rates.KES?.buy;
+  // Still loading: nothing yet. Failed to load: still the way to set the rate
+  // (an empty board), never no button at all (2026-11-30).
+  if (!summary && !day.isError) return null;
+  const board = summary?.board ?? { base: workspace.baseCurrency, rates: {} };
+  const rate = board.rates.KES?.buy;
   const canSet = can('set_rates');
   if (onlyWhenSet && !rate) return null;
 
@@ -50,7 +54,7 @@ export function RateChip({ onlyWhenSet = false }: { /** Hidden while the rate is
           t('chipMissing')
         )}
       </button>
-      <RatesDialog open={open} onOpenChange={setOpen} workspaceId={workspace.id} date={today} currencies={ratedCurrencies(workspace)} board={summary.board} />
+      <RatesDialog open={open} onOpenChange={setOpen} workspaceId={workspace.id} date={today} currencies={ratedCurrencies(workspace)} board={board} />
     </>
   );
 }

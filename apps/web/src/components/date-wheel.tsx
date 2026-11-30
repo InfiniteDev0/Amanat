@@ -81,9 +81,14 @@ export function DateWheel({
   const sound = useSyncExternalStore(subscribeSound, soundOn, () => true);
   // Each time it opens, it opens on its day, wherever it was left.
   const [wasOpen, setWasOpen] = useState(false);
+  // The day it opened on: a phone's Cancel goes back to it (the wheel applies as it turns).
+  const [openedOn, setOpenedOn] = useState(value);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setPicked(partsOf(value));
+    if (open) {
+      setPicked(partsOf(value));
+      setOpenedOn(value);
+    }
   }
   const lastYear = Number(latest.slice(0, 4));
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => String(firstYear + i));
@@ -110,20 +115,41 @@ export function DateWheel({
             'bg-popover text-popover-foreground ring-foreground/10 fixed start-1/2 top-1/2 z-[150] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-4 rounded-3xl px-5 py-4 shadow-xl outline-none ring-1 transition-[opacity,scale] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 rtl:translate-x-1/2',
             // Phones: a sheet from the bottom, the wheel across its width.
             PHONE_SHEET,
-            'max-md:start-0 max-md:pt-3 max-md:[&>div:nth-of-type(1)]:w-full max-md:[&>div:nth-of-type(1)]:justify-center',
+            'max-md:start-0 max-md:px-4 max-md:pt-2',
           )}
         >
-          <SheetHandle />
-          <Dialog.Title className="text-muted-foreground text-sm font-normal">
-            {new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(at)}{' '}
-            <span className="text-foreground font-medium tabular-nums">{new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)}</span>
-          </Dialog.Title>
-          <div dir="ltr" className="border-border bg-background flex items-stretch gap-1 rounded-3xl border p-2">
+          {/* No grab handle: Cancel and Done close it. */}
+          {/* <SheetHandle /> */}
+          {/* Phones, as iOS: Cancel · the day · Done on one line. Computers: the day alone. */}
+          <div className="flex w-full items-center justify-center gap-2 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <button
+              type="button"
+              onClick={() => {
+                onPick(openedOn);
+                onOpenChange(false);
+              }}
+              className="h-10 justify-self-start text-[17px] text-[#007aff] active:opacity-50 md:hidden dark:text-[#0a84ff]"
+            >
+              {t('cancel')}
+            </button>
+            <Dialog.Title className="text-muted-foreground text-sm font-normal max-md:text-center">
+              {new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(at)}{' '}
+              <span className="text-foreground font-medium tabular-nums">{new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)}</span>
+            </Dialog.Title>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="h-10 justify-self-end text-[17px] font-semibold text-[#007aff] active:opacity-50 md:hidden dark:text-[#0a84ff]"
+            >
+              {t('done')}
+            </button>
+          </div>
+          <div dir="ltr" className="border-border bg-background flex items-stretch gap-1 rounded-3xl border p-2 max-md:w-full max-md:border-0 max-md:bg-transparent max-md:p-0">
             <WheelPicker
               options={months}
               value={months[picked.month]}
               onValueChange={(m: string) => go({ ...picked, month: months.indexOf(m) })}
-              className="w-32 border-0 bg-transparent"
+              className="w-32 border-0 bg-transparent max-md:w-auto max-md:flex-[2]"
               {...WHEEL}
               defaultValue={undefined}
               sound={sound}
@@ -133,7 +159,7 @@ export function DateWheel({
               options={days}
               value={String(picked.day)}
               onValueChange={(d: string) => go({ ...picked, day: Number(d) })}
-              className="w-14 border-0 bg-transparent"
+              className="w-14 border-0 bg-transparent max-md:w-auto max-md:flex-1"
               {...WHEEL}
               defaultValue={undefined}
               sound={sound}
@@ -143,7 +169,7 @@ export function DateWheel({
               options={years}
               value={String(picked.year)}
               onValueChange={(y: string) => go({ ...picked, year: Number(y) })}
-              className="w-20 border-0 bg-transparent"
+              className="w-20 border-0 bg-transparent max-md:w-auto max-md:flex-[1.4]"
               {...WHEEL}
               defaultValue={undefined}
               sound={sound}
@@ -159,7 +185,7 @@ export function DateWheel({
                   onToday();
                   onOpenChange(false);
                 }}
-                className="bg-foreground text-background h-8 rounded-lg px-3.5 text-sm font-semibold transition-opacity hover:opacity-90"
+                className="bg-foreground text-background h-8 rounded-lg px-3.5 text-sm font-semibold transition-opacity hover:opacity-90 max-md:h-9 max-md:rounded-full max-md:bg-[#767680]/20 max-md:px-4 max-md:text-[15px] max-md:text-[#007aff] dark:max-md:text-[#0a84ff]"
               >
                 {t('today')}
               </button>

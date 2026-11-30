@@ -1430,7 +1430,9 @@
     "day": "Day",
     "year": "Year",
     "today": "Today",
-    "tickSound": "Tick sound"
+    "tickSound": "Tick sound",
+    "cancel": "Cancel",
+    "done": "Done"
   },
   "activityLog": {
     "title": "Activity log",

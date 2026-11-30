@@ -1430,7 +1430,9 @@
     "day": "Maalin",
     "year": "Sanad",
     "today": "Maanta",
-    "tickSound": "Codka taagga"
+    "tickSound": "Codka taagga",
+    "cancel": "Jooji",
+    "done": "Dhammaad"
   },
   "activityLog": {
     "title": "Diiwaanka hawlaha",
